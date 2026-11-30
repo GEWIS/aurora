@@ -22,7 +22,7 @@ export default class LightsScene extends BaseEntity {
 
   @Column({ type: 'varchar', default: LightsSceneCycleTrigger.TIME })
   public cycleTrigger: LightsSceneCycleTrigger;
-  
+
   @Column({ type: 'varchar', default: '[30]', transformer: jsonTransformer<number[]>() })
   public stepLengths: number[];
 }

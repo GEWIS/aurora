@@ -11,7 +11,7 @@
       />
       <label :for="`effect-type-${uid}`">Effect</label>
     </FloatLabel>
-    <LightsGroupsSelect v-model="lightsGroupIds" />
+    <LightsGroupsSelect v-if="!fixedLightsGroupIds" v-model="lightsGroupIds" />
   </EffectPropsGrid>
   <EffectPropsGrid>
     <EffectBackgroundPulse
@@ -103,8 +103,9 @@ const props = withDefaults(
   defineProps<{
     defaultProperties?: LightsButtonEffectColor;
     showColors?: boolean;
+    fixedLightsGroupIds?: number[];
   }>(),
-  { defaultProperties: undefined, showColors: false },
+  { defaultProperties: undefined, showColors: false, fixedLightsGroupIds: undefined },
 );
 
 const uid = useId();
@@ -117,7 +118,9 @@ const emit = defineEmits<{
 const chosenEffect = ref<LightsEffectsColorCreateParams['type'] | undefined>(
   props.defaultProperties?.effectProps.type,
 );
-const lightsGroupIds = ref<number[]>(props.defaultProperties?.lightsGroupIds || []);
+const lightsGroupIds = ref<number[]>(
+  props.fixedLightsGroupIds ?? props.defaultProperties?.lightsGroupIds ?? [],
+);
 const effect = ref<LightsEffectsColorCreateParams | undefined>(
   props.defaultProperties?.effectProps || undefined,
 );

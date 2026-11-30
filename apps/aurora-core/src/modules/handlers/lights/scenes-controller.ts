@@ -68,12 +68,8 @@ export class ScenesController extends Controller {
 
     const service = new ScenesService();
 
-    const missingGroupIds = await service.findMissingGroupIds(params.effects);
-    if (missingGroupIds.length > 0) {
-      return invalidSceneResponse(400, {
-        reason: `LightsGroups with IDs ${missingGroupIds.join(',')} do not exist.`,
-      });
-    }
+    const reason = await service.validateScene(params);
+    if (reason) return invalidSceneResponse(400, { reason });
 
     const scene = await service.createScene(params);
     return ScenesService.toSceneResponse(scene);
@@ -104,12 +100,8 @@ export class ScenesController extends Controller {
 
     logger.audit(req.user, `Update lights scene "${scene.name}" (id: ${id}).`);
 
-    const missingGroupIds = await service.findMissingGroupIds(params.effects);
-    if (missingGroupIds.length > 0) {
-      return invalidSceneResponse(400, {
-        reason: `LightsGroups with IDs ${missingGroupIds.join(',')} do not exist.`,
-      });
-    }
+    const reason = await service.validateScene(params);
+    if (reason) return invalidSceneResponse(400, { reason });
 
     const updatedScene = await service.updateScene(id, params);
 

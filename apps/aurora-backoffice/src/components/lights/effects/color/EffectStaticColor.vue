@@ -14,7 +14,7 @@
     />
     <label :for="`gobo-rotate-${uid}`">Gobo rotation</label>
   </FloatLabel>
-  <SelectorBoolean id="beat-toggle" v-model="beatToggle" name="Beat toggle" />
+  <SelectorBoolean id="beat-toggle" v-model="beatToggle" name="Alternate on beat" />
   <SelectorRatioSlider
     id="relative-brightness"
     :max="1"

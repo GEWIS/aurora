@@ -11,7 +11,7 @@
       />
       <label :for="`effect-type-${uid}`">Effect</label>
     </FloatLabel>
-    <LightsGroupsSelect v-model="lightsGroupIds" moving-heads-only />
+    <LightsGroupsSelect v-if="!fixedLightsGroupIds" v-model="lightsGroupIds" moving-heads-only />
   </EffectPropsGrid>
   <EffectPropsGrid>
     <EffectClassicRotate
@@ -83,6 +83,7 @@ import EffectZigZag from '@/components/lights/effects/movement/EffectZigZag.vue'
 
 const props = defineProps<{
   defaultProperties?: LightsButtonEffectMovement;
+  fixedLightsGroupIds?: number[];
 }>();
 
 const uid = useId();
@@ -95,7 +96,9 @@ const emit = defineEmits<{
 const chosenEffect = ref<LightsEffectsMovementCreateParams['type'] | undefined>(
   props.defaultProperties?.effectProps.type,
 );
-const lightsGroupIds = ref<number[]>(props.defaultProperties?.lightsGroupIds || []);
+const lightsGroupIds = ref<number[]>(
+  props.fixedLightsGroupIds ?? props.defaultProperties?.lightsGroupIds ?? [],
+);
 const effect = ref<LightsEffectsMovementCreateParams | undefined>(
   props.defaultProperties?.effectProps || undefined,
 );

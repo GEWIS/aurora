@@ -1,147 +1,91 @@
 <template>
-  <Panel :header="`Effect ${index + 1}`">
+  <Panel :header="kind === 'color' ? 'Color effect' : 'Movement effect'">
     <template #icons>
-      <div class="flex flex-row gap-2">
-        <SelectButton
-          v-if="kind === 'movement' || subscriberStore.movingHeadLightsGroups.length > 0"
-          v-model="kind"
-          :allow-empty="false"
-          option-disabled="disabled"
-          option-label="label"
-          option-value="value"
-          :options="kindOptions"
-          size="small"
-        />
-        <Button
-          icon="pi pi-trash"
-          severity="danger"
-          size="small"
-          title="Remove effect"
-          @click="$emit('remove')"
-        />
-      </div>
+      <Button
+        icon="pi pi-trash"
+        severity="danger"
+        size="small"
+        title="Remove effect"
+        @click="$emit('remove')"
+      />
     </template>
     <div class="flex flex-col gap-4">
       <ButtonDialogEffectColor
         v-if="kind === 'color'"
         :default-properties="defaultColorProperties"
+        :fixed-lights-group-ids="[lightsGroupId]"
         show-colors
         @input-valid="(v) => (childValid = v)"
-        @update:model-value="(p) => (properties = p)"
+        @update:model-value="(p) => (effect = p.effectProps)"
       />
       <ButtonDialogEffectMovement
         v-else
         :default-properties="defaultMovementProperties"
+        :fixed-lights-group-ids="[lightsGroupId]"
         @input-valid="(v) => (childValid = v)"
-        @update:model-value="(p) => (properties = p)"
+        @update:model-value="(p) => (effect = p.effectProps)"
       />
     </div>
   </Panel>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import {
-  type LightsButtonEffectColor,
-  type LightsButtonEffectMovement,
-  type LightsEffectsColorCreateParams,
-  type LightsEffectsMovementCreateParams,
-  type LightsSceneEffectParams,
-  type LightsSceneEffectResponse,
-  MovementEffectsClassicRotate,
-  MovementEffectsRandomPosition,
-  MovementEffectsSearchLight,
-  MovementEffectsTableRotate,
-  MovementEffectsZigZag,
+import { ref, watch } from 'vue';
+import type {
+  LightsButtonEffectColor,
+  LightsButtonEffectMovement,
+  LightsEffectsColorCreateParams,
+  LightsEffectsMovementCreateParams,
 } from '@gewis/aurora-api-client';
 import ButtonDialogEffectColor from '@/components/lights/effects/button/ButtonDialogEffectColor.vue';
 import ButtonDialogEffectMovement from '@/components/lights/effects/button/ButtonDialogEffectMovement.vue';
-import { useSubscriberStore } from '@/stores/subscriber.store';
 
-type EffectKind = 'color' | 'movement';
+type SceneEffect = LightsEffectsColorCreateParams | LightsEffectsMovementCreateParams;
 
-const movementEffectTypes: string[] = [
-  MovementEffectsClassicRotate.CLASSIC_ROTATE,
-  MovementEffectsRandomPosition.RANDOM_POSITION,
-  MovementEffectsSearchLight.SEARCH_LIGHT,
-  MovementEffectsTableRotate.TABLE_ROTATE,
-  MovementEffectsZigZag.ZIG_ZAG,
-];
+export type SceneEffectKind = 'color' | 'movement';
 
 const props = defineProps<{
-  index: number;
-  defaultEffect?: LightsSceneEffectResponse;
+  kind: SceneEffectKind;
+  lightsGroupId: number;
+  defaultEffect?: SceneEffect;
 }>();
 
 const emit = defineEmits<{
-  'update:modelValue': [effect: LightsSceneEffectParams | undefined];
+  'update:modelValue': [effect: SceneEffect | undefined];
   inputValid: [valid: boolean];
   remove: [];
 }>();
 
-const subscriberStore = useSubscriberStore();
-
-const kindOptions = computed((): { label: string; value: EffectKind; disabled: boolean }[] => [
-  { label: 'Color', value: 'color', disabled: false },
-  {
-    label: 'Movement',
-    value: 'movement',
-    disabled: subscriberStore.movingHeadLightsGroups.length === 0,
-  },
-]);
-
-const initialKind: EffectKind =
-  props.defaultEffect && movementEffectTypes.includes(props.defaultEffect.type)
-    ? 'movement'
-    : 'color';
-const kind = ref<EffectKind>(initialKind);
-
-const defaultLightsGroupIds = props.defaultEffect?.lightsGroups.map((g) => g.id) ?? [];
 const defaultColorProperties: LightsButtonEffectColor | undefined =
-  props.defaultEffect && initialKind === 'color'
+  props.defaultEffect && props.kind === 'color'
     ? {
         type: 'LightsButtonEffectColor',
-        lightsGroupIds: defaultLightsGroupIds,
-        effectProps: {
-          type: props.defaultEffect.type,
-          props: props.defaultEffect.props,
-        } as LightsEffectsColorCreateParams,
+        lightsGroupIds: [props.lightsGroupId],
+        effectProps: props.defaultEffect as LightsEffectsColorCreateParams,
       }
     : undefined;
 const defaultMovementProperties: LightsButtonEffectMovement | undefined =
-  props.defaultEffect && initialKind === 'movement'
+  props.defaultEffect && props.kind === 'movement'
     ? {
         type: 'LightsButtonEffectMovement',
-        lightsGroupIds: defaultLightsGroupIds,
-        effectProps: {
-          type: props.defaultEffect.type,
-          props: props.defaultEffect.props,
-        } as LightsEffectsMovementCreateParams,
+        lightsGroupIds: [props.lightsGroupId],
+        effectProps: props.defaultEffect as LightsEffectsMovementCreateParams,
       }
     : undefined;
 
-const properties = ref<LightsButtonEffectColor | LightsButtonEffectMovement | undefined>();
+const effect = ref<SceneEffect | undefined>();
 const childValid = ref<boolean>(false);
 
-const hasColors = (effect: LightsSceneEffectParams): boolean => {
-  if ('colors' in effect.props) return effect.props.colors.length > 0;
-  if ('color' in effect.props) return !!effect.props.color;
+const hasColors = (e: SceneEffect): boolean => {
+  if ('colors' in e.props) return e.props.colors.length > 0;
+  if ('color' in e.props) return !!e.props.color;
   return true;
 };
 
-const handleChange = () => {
-  const effect: LightsSceneEffectParams | undefined = properties.value
-    ? { lightsGroups: properties.value.lightsGroupIds, ...properties.value.effectProps }
-    : undefined;
-  emit('inputValid', childValid.value && !!effect && hasColors(effect));
-  emit('update:modelValue', effect);
-};
-
-watch(kind, () => {
-  properties.value = undefined;
-  childValid.value = false;
+watch([effect, childValid], () => {
+  emit('inputValid', childValid.value && !!effect.value && hasColors(effect.value));
+  emit('update:modelValue', effect.value);
 });
-watch([properties, childValid], handleChange);
 </script>
 
 <style scoped></style>

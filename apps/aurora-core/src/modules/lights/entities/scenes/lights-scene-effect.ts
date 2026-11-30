@@ -14,17 +14,11 @@ export default class LightsSceneEffect extends BaseEntity {
   @JoinColumn({ name: 'sceneId' })
   public scene: LightsScene;
 
-  /**
-   * Name of the effect that should be assigned to this lights group
-   */
-  @Column()
-  public effectName: string;
+  @Column({ type: 'varchar', nullable: true })
+  public effectName: string | null;
 
-  /**
-   * Props of the given effect
-   */
-  @Column({ type: 'text' })
-  public effectProps: string;
+  @Column({ type: 'text', nullable: true })
+  public effectProps: string | null;
 
   @Column()
   public groupId: number;
@@ -32,4 +26,7 @@ export default class LightsSceneEffect extends BaseEntity {
   @ManyToOne(() => LightsGroup, { eager: true })
   @JoinColumn({ name: 'groupId' })
   public group: LightsGroup;
+
+  @Column({ type: 'int', default: 0 })
+  public step: number;
 }

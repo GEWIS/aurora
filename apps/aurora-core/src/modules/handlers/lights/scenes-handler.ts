@@ -1,9 +1,10 @@
-import { LightsScene } from '../../lights/entities/scenes';
+import { LightsScene, LightsSceneCycleTrigger } from '../../lights/entities/scenes';
 import EffectsHandler from './effects-handler';
 import { LIGHTS_EFFECTS_COLOR } from '../../lights/effects/color';
 import { databaseEffectToObject } from './database-effects-helper';
 import { LIGHTS_EFFECTS_MOVEMENT } from '../../lights/effects/movement';
 import { LightsGroup } from '../../lights/entities';
+import { BeatEvent } from '../../events/music-emitter-events';
 
 export class ScenesHandler extends EffectsHandler {
   /**
@@ -12,8 +13,34 @@ export class ScenesHandler extends EffectsHandler {
    */
   private activeScene: LightsScene | null = null;
 
+  /**
+   * Index of the active scene's current step in its stepLengths
+   */
+  private stepIndex = 0;
+
+  private stepStartedAt = 0;
+
+  private beatsInStep = 0;
+
   tick(): LightsGroup[] {
+    const scene = this.activeScene;
+    if (
+      scene?.cycleTrigger === LightsSceneCycleTrigger.TIME &&
+      Date.now() - this.stepStartedAt >= scene.stepLengths[this.stepIndex] * 1000
+    ) {
+      this.nextStep(scene);
+    }
     return super.tick();
+  }
+
+  beat(event: BeatEvent): void {
+    const scene = this.activeScene;
+    if (scene?.cycleTrigger === LightsSceneCycleTrigger.BEATS) {
+      this.beatsInStep += 1;
+      if (this.beatsInStep >= scene.stepLengths[this.stepIndex]) this.nextStep(scene);
+    }
+    // Step first, so the new effects also receive the beat that triggered them
+    super.beat(event);
   }
 
   getActiveSceneId(): number | null {
@@ -31,6 +58,9 @@ export class ScenesHandler extends EffectsHandler {
   applyScene(scene: LightsScene): void {
     this.clearScene();
     this.activeScene = scene;
+    this.stepIndex = 0;
+    this.stepStartedAt = Date.now();
+    this.beatsInStep = 0;
 
     this.entities.forEach((group) => this.applySceneToGroup(scene, group));
   }
@@ -43,14 +73,62 @@ export class ScenesHandler extends EffectsHandler {
   }
 
   /**
-   * Create and assign the effects the given scene defines for the given group
+   * Move the scene to its next step. Groups that show the same effects in both steps
+   * keep their effect objects, so their progression is not reset
+   */
+  private nextStep(scene: LightsScene): void {
+    const previousIndex = this.stepIndex;
+    this.stepIndex = (this.stepIndex + 1) % scene.stepLengths.length;
+    this.stepStartedAt = Date.now();
+    this.beatsInStep = 0;
+
+    this.entities.forEach((group) => {
+      const step = ScenesHandler.getGroupStep(scene, group, this.stepIndex);
+      if (step === ScenesHandler.getGroupStep(scene, group, previousIndex)) return;
+      // Not clearEffect(), which looks the group up by ID and would hit another copy of it
+      this.destroyEffect(this.groupColorEffects.get(group));
+      this.destroyEffect(this.groupMovementEffects.get(group));
+      this.applySceneToGroup(scene, group);
+    });
+  }
+
+  /**
+   * Get the step whose effects the given group shows during the given scene step: the
+   * last step up to and including it in which the group has effects, wrapping around
+   */
+  private static getGroupStep(
+    scene: LightsScene,
+    group: LightsGroup,
+    stepIndex: number,
+  ): number | undefined {
+    const steps = scene.effects.filter((e) => e.group.id === group.id).map((e) => e.step);
+    if (steps.length === 0) return undefined;
+    const reached = steps.filter((s) => s <= stepIndex);
+    return Math.max(...(reached.length > 0 ? reached : steps));
+  }
+
+  /**
+   * Create and assign the effects of the given group's current step in the given scene,
+   * or none at all if the group is turned off during that step
    * @param scene
    * @param group Group object registered to this handler. Duplicate group copies
    * behave as different objects in the effect maps.
    */
   private applySceneToGroup(scene: LightsScene, group: LightsGroup): void {
-    const effects = scene.effects.filter((e) => e.group.id === group.id);
-    if (effects.length === 0) return;
+    const step = ScenesHandler.getGroupStep(scene, group, this.stepIndex);
+    if (step === undefined) return;
+
+    const effects = scene.effects.flatMap(({ group: g, step: s, effectName, effectProps }) =>
+      g.id === group.id && s === step && effectName !== null && effectProps !== null
+        ? [{ effectName, effectProps }]
+        : [],
+    );
+    if (effects.length === 0) {
+      // Without color and movement effects, tick() blacks the group out
+      this.groupColorEffects.set(group, null);
+      this.groupMovementEffects.set(group, null);
+      return;
+    }
 
     const lightsEffectsColorNames = LIGHTS_EFFECTS_COLOR.map((e) => e.name);
     const lightsEffectsMovementNames = LIGHTS_EFFECTS_MOVEMENT.map((e) => e.name);

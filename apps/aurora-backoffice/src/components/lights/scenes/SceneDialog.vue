@@ -8,7 +8,7 @@
     :header="originalScene ? `Edit &quot;${originalScene.name}&quot;` : 'Create new scene'"
     :keep-in-view-port="false"
     modal
-    :style="{ width: '50vw' }"
+    :style="{ width: '70vw' }"
     :visible="visible"
     @update:visible="(v) => $emit('update:visible', v)"
   >
@@ -23,22 +23,14 @@
           <label for="scene-favorite">Favorite (shown on the dashboard)</label>
         </div>
       </div>
-      <div ref="effectsList" class="flex flex-col gap-2">
-        <label>Effects</label>
-        <SceneEffectEditor
-          v-for="(effect, index) in effects"
-          :key="effect.key"
-          :default-effect="effect.defaultEffect"
-          :index="index"
-          @input-valid="(v) => (effect.valid = v)"
-          @remove="effects.splice(index, 1)"
-          @update:model-value="(e) => (effect.value = e)"
-        />
-      </div>
+      <SceneEffectGrid
+        :default-scene="originalScene"
+        @input-valid="(v) => (stepsValid = v)"
+        @update:model-value="(s) => (steps = s)"
+      />
     </div>
     <template #footer>
-      <div class="flex flex-row justify-between w-full">
-        <Button icon="pi pi-plus" label="Add effect" severity="secondary" @click="addNewEffect()" />
+      <div class="flex flex-row justify-end w-full">
         <Button :disabled="!canSave" :loading="loading" severity="success" @click="saveScene">
           Save changes
         </Button>
@@ -48,22 +40,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
-import type {
-  CreateSceneParams,
-  LightsSceneEffectParams,
-  LightsSceneEffectResponse,
-  LightsSceneResponse,
-} from '@gewis/aurora-api-client';
-import SceneEffectEditor from '@/components/lights/scenes/SceneEffectEditor.vue';
+import { computed, ref, watch } from 'vue';
+import type { CreateSceneParams, LightsSceneResponse } from '@gewis/aurora-api-client';
+import SceneEffectGrid from '@/components/lights/scenes/SceneEffectGrid.vue';
 import { toastError } from '@/utils/toastHandler';
-
-interface EditableEffect {
-  key: number;
-  defaultEffect?: LightsSceneEffectResponse;
-  value?: LightsSceneEffectParams;
-  valid: boolean;
-}
 
 const props = defineProps<{
   originalScene?: LightsSceneResponse;
@@ -83,25 +63,13 @@ const dialogTokens = {
 const loading = ref<boolean>(false);
 const name = ref<string>('');
 const favorite = ref<boolean>(false);
-const effects = ref<EditableEffect[]>([]);
-
-let nextKey = 0;
-const addEffect = (defaultEffect?: LightsSceneEffectResponse) => {
-  effects.value.push({ key: nextKey++, defaultEffect, valid: false });
-};
-
-const effectsList = ref<HTMLDivElement>();
-const addNewEffect = async () => {
-  addEffect();
-  await nextTick();
-  effectsList.value?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-};
+const steps =
+  ref<Pick<CreateSceneParams, 'cycleTrigger' | 'stepLengths' | 'effects' | 'blackouts'>>();
+const stepsValid = ref<boolean>(false);
 
 const resetForm = () => {
   name.value = props.originalScene?.name ?? '';
   favorite.value = props.originalScene?.favorite ?? false;
-  effects.value = [];
-  props.originalScene?.effects.forEach((e) => addEffect(e));
 };
 watch(
   () => props.visible,
@@ -112,11 +80,7 @@ watch(
 );
 
 const canSave = computed(
-  () =>
-    !loading.value &&
-    name.value.trim() !== '' &&
-    effects.value.length > 0 &&
-    effects.value.every((e) => e.valid && e.value),
+  () => !loading.value && name.value.trim() !== '' && stepsValid.value && !!steps.value,
 );
 
 const saveScene = async () => {
@@ -127,7 +91,7 @@ const saveScene = async () => {
     await props.onSave({
       name: name.value.trim(),
       favorite: favorite.value,
-      effects: effects.value.map((e) => e.value!),
+      ...steps.value!,
     });
     emit('update:visible', false);
   } catch (error: unknown) {

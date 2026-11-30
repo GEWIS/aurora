@@ -407,11 +407,13 @@ export async function seedBorrelLights(
   const borrelScene = await sceneRepo.save({
     name: 'BAC Borrel',
     favorite: true,
+    stepLengths: [30],
   });
 
   const borrelStaticScene = await sceneRepo.save({
     name: 'BAC Borrel (static)',
     favorite: true,
+    stepLengths: [30],
   });
 
   const movingHeadRotate: SearchLightCreateParams = {

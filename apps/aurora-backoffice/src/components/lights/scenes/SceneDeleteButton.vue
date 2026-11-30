@@ -1,5 +1,4 @@
 <template>
-  <ConfirmDialog />
   <Button severity="danger" size="small" title="Delete scene" @click="openDialog()">
     <i class="pi pi-trash" />
   </Button>

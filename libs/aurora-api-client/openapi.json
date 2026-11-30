@@ -6604,6 +6604,13 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"LightsSceneCycleTrigger": {
+				"enum": [
+					"time",
+					"beats"
+				],
+				"type": "string"
+			},
 			"BaseLightsGroupResponse": {
 				"properties": {
 					"id": {
@@ -6635,6 +6642,10 @@
 				"allOf": [
 					{
 						"properties": {
+							"step": {
+								"type": "number",
+								"format": "double"
+							},
 							"lightsGroups": {
 								"items": {
 									"$ref": "#/components/schemas/BaseLightsGroupResponse"
@@ -6643,6 +6654,7 @@
 							}
 						},
 						"required": [
+							"step",
 							"lightsGroups"
 						],
 						"type": "object"
@@ -6658,6 +6670,26 @@
 						]
 					}
 				]
+			},
+			"LightsSceneBlackoutResponse": {
+				"properties": {
+					"lightsGroups": {
+						"items": {
+							"$ref": "#/components/schemas/BaseLightsGroupResponse"
+						},
+						"type": "array"
+					},
+					"step": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": [
+					"lightsGroups",
+					"step"
+				],
+				"type": "object",
+				"additionalProperties": false
 			},
 			"LightsSceneResponse": {
 				"properties": {
@@ -6671,9 +6703,25 @@
 					"favorite": {
 						"type": "boolean"
 					},
+					"cycleTrigger": {
+						"$ref": "#/components/schemas/LightsSceneCycleTrigger"
+					},
+					"stepLengths": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array"
+					},
 					"effects": {
 						"items": {
 							"$ref": "#/components/schemas/LightsSceneEffectResponse"
+						},
+						"type": "array"
+					},
+					"blackouts": {
+						"items": {
+							"$ref": "#/components/schemas/LightsSceneBlackoutResponse"
 						},
 						"type": "array"
 					}
@@ -6682,15 +6730,29 @@
 					"id",
 					"name",
 					"favorite",
-					"effects"
+					"cycleTrigger",
+					"stepLengths",
+					"effects",
+					"blackouts"
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"LightsSceneStepLength": {
+				"type": "integer",
+				"format": "int32",
+				"minimum": 1
 			},
 			"LightsSceneEffectParams": {
 				"allOf": [
 					{
 						"properties": {
+							"step": {
+								"type": "integer",
+								"format": "int32",
+								"description": "Index in the scene's stepLengths of the step in which this effect is active.\nDuring steps without effects for a lights group, the group keeps its previous effects.",
+								"minimum": 0
+							},
 							"lightsGroups": {
 								"items": {
 									"type": "number",
@@ -6700,6 +6762,7 @@
 							}
 						},
 						"required": [
+							"step",
 							"lightsGroups"
 						],
 						"type": "object"
@@ -6716,6 +6779,29 @@
 					}
 				]
 			},
+			"LightsSceneBlackoutParams": {
+				"properties": {
+					"lightsGroups": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array"
+					},
+					"step": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Index in the scene's stepLengths of the step in which the lights groups are turned off",
+						"minimum": 0
+					}
+				},
+				"required": [
+					"lightsGroups",
+					"step"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"CreateSceneParams": {
 				"properties": {
 					"name": {
@@ -6724,17 +6810,39 @@
 					"favorite": {
 						"type": "boolean"
 					},
+					"cycleTrigger": {
+						"$ref": "#/components/schemas/LightsSceneCycleTrigger",
+						"description": "Whether the step lengths are in seconds or in beats"
+					},
+					"stepLengths": {
+						"items": {
+							"$ref": "#/components/schemas/LightsSceneStepLength"
+						},
+						"type": "array",
+						"description": "Length of every step of the scene, in seconds or beats depending on the trigger",
+						"minItems": 1
+					},
 					"effects": {
 						"items": {
 							"$ref": "#/components/schemas/LightsSceneEffectParams"
 						},
 						"type": "array"
+					},
+					"blackouts": {
+						"items": {
+							"$ref": "#/components/schemas/LightsSceneBlackoutParams"
+						},
+						"type": "array",
+						"description": "Lights groups that are turned off during a step, instead of keeping their previous effects"
 					}
 				},
 				"required": [
 					"name",
 					"favorite",
-					"effects"
+					"cycleTrigger",
+					"stepLengths",
+					"effects",
+					"blackouts"
 				],
 				"type": "object",
 				"additionalProperties": false

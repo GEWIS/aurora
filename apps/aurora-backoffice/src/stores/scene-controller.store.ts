@@ -21,7 +21,7 @@ interface SceneControllerStore {
 }
 
 function getSceneLightsGroupIds(scene: LightsSceneResponse): number[] {
-  return scene.effects
+  return [...scene.effects, ...scene.blackouts]
     .map((e) => e.lightsGroups.map((g) => g.id))
     .flat()
     .filter((n1, index, all) => index === all.findIndex((n2) => n1 === n2));

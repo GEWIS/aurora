@@ -43,11 +43,11 @@ importers:
         specifier: 2.4.0
         version: 2.4.0
       '@openvue/core':
-        specifier: 1.1.1
-        version: 1.1.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 1.2.0
+        version: 1.2.0(vue@3.5.46(typescript@5.9.3))
       '@openvue/themes':
-        specifier: 1.1.1
-        version: 1.1.1
+        specifier: 1.2.0
+        version: 1.2.0
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -64,8 +64,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(vue@3.5.46(typescript@5.9.3))
       openvue:
-        specifier: 1.1.1
-        version: 1.1.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 1.2.0
+        version: 1.2.0(vue@3.5.46(typescript@5.9.3))
       pinia:
         specifier: 3.0.4
         version: 3.0.4(typescript@5.9.3)(vue@3.5.46(typescript@5.9.3))
@@ -1581,25 +1581,25 @@ packages:
   '@openuxkit/styles@1.1.0':
     resolution: {integrity: sha512-DohE7jvtnTeapfFjqL0RmX63JmKfv1YbL4V2LFTruNXkdK+GfhtvkyUM/1pCrcmjWyflGfZhW5z8LJzUkzwLDQ==}
 
-  '@openuxkit/themes@1.2.0':
-    resolution: {integrity: sha512-fZ+5dfhnxc42fC5JANXxW/lHpdG9g9vGpPhWXmz8cAy9b8FQ7S/W3acBiDj6bdQIY+Af6jQZIlOlC1I86OFOvg==}
+  '@openuxkit/themes@1.3.1':
+    resolution: {integrity: sha512-gMmaLaCasfWdNzwNCjSWuB69OJ2HzuVII9dSsH/gmXkRpnszOCDTwOiMBHu8hMnysdmh6EYBg7VMd6pGc6BnrQ==}
 
   '@openuxkit/utils@1.0.1':
     resolution: {integrity: sha512-AwHDW1UIQ9tBE/liNELlg3m3aGZSCKxL848XbgICbLV9UQ+Nv/uv+E0amQ8H/gyoOYTTNKF7qFhxtKZTlOub1A==}
     engines: {node: '>=12.11.0'}
 
-  '@openvue/core@1.1.1':
-    resolution: {integrity: sha512-IVT+iOuTXMw5wrQg5DMBcWbu9acxJW8I0bPnyw5v6gV06hG4aLJdDfCDpmwxNoilgv4Gf5lV4flUUKQ9tG+aoQ==}
+  '@openvue/core@1.2.0':
+    resolution: {integrity: sha512-92e2dg55L0GuWhp2iY8PNutnqh+t4gVtOV4TM2qkHdeXfZQY1EOzIPFQs6v+QnoFkIIB3dlwyAF1VRfrQ7h7/A==}
     engines: {node: '>=12.11.0'}
     peerDependencies:
       vue: ^3.5.0
 
-  '@openvue/icons@1.1.1':
-    resolution: {integrity: sha512-2dVYu9TjPb2E/11wqVwprB58HS5rAaThhrAFkDCrUv+NlCrwIF3MwHh+Pc7oP1cTlxfH1UNTzAjPftxyBH8DUA==}
+  '@openvue/icons@1.2.0':
+    resolution: {integrity: sha512-RS/nwxtGaJqKI9k6efPFv9mSEZPwQaEY2ZiXT9/1V1XgwqT0VVT4jg+d3Qct7AGUGS7FRm8ExvGHqEiPNzZkPA==}
     engines: {node: '>=12.11.0'}
 
-  '@openvue/themes@1.1.1':
-    resolution: {integrity: sha512-cwom9ZD1wT70KEobBOuZyHfI8tf50viYY12NCVvE28yWxzLNcp2aYZ1v3t+s380VEzmRmYE/unSmFifz671xew==}
+  '@openvue/themes@1.2.0':
+    resolution: {integrity: sha512-VdwFD3u0VrvqXRXAqMCQXbDxCLvOn3Tn6+4zq5heP/IFbTVg+AOdOoa1PqcQNB+ZTJuwVZSWb8GHaRkp4MfZPg==}
     engines: {node: '>=12.11.0'}
 
   '@oxc-project/types@0.133.0':
@@ -4931,8 +4931,8 @@ packages:
     resolution: {integrity: sha512-++Zlftm0kVLPmzC06t6epuWmcRMDbI4z5P3NNX979WA/k23+NtSOynEGzsVfZwguKw2mi5umVgnBlJQMwRz4Pg==}
     engines: {node: '>=20'}
 
-  openvue@1.1.1:
-    resolution: {integrity: sha512-ZMBfNUIK/D/NgY5eplP8S6zKi9fDrtwGiWShMjrA56NrcFlSMnX4KSD4qlgqitWCpyDbP9+UY/S4CId5XS0S2Q==}
+  openvue@1.2.0:
+    resolution: {integrity: sha512-4mTDOXFeD1+/7mRuPSd09KyZnYKTOm82X62RvmaL1Wmnv9bAHODOfVMx7qc2SV8hkLkDEVtYK28XCCOtzPKbAg==}
     engines: {node: '>=12.11.0'}
     peerDependencies:
       chart.js: ^4.0.0
@@ -7507,30 +7507,30 @@ snapshots:
     dependencies:
       '@openuxkit/styled': 1.0.0
 
-  '@openuxkit/themes@1.2.0':
+  '@openuxkit/themes@1.3.1':
     dependencies:
       '@openuxkit/styled': 1.0.0
 
   '@openuxkit/utils@1.0.1': {}
 
-  '@openvue/core@1.1.1(vue@3.5.46(typescript@5.9.3))':
+  '@openvue/core@1.2.0(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       '@openuxkit/styled': 1.0.0
       '@openuxkit/styles': 1.1.0
       '@openuxkit/utils': 1.0.1
       vue: 3.5.46(typescript@5.9.3)
 
-  '@openvue/icons@1.1.1(vue@3.5.46(typescript@5.9.3))':
+  '@openvue/icons@1.2.0(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       '@openuxkit/utils': 1.0.1
-      '@openvue/core': 1.1.1(vue@3.5.46(typescript@5.9.3))
+      '@openvue/core': 1.2.0(vue@3.5.46(typescript@5.9.3))
     transitivePeerDependencies:
       - vue
 
-  '@openvue/themes@1.1.1':
+  '@openvue/themes@1.2.0':
     dependencies:
       '@openuxkit/styled': 1.0.0
-      '@openuxkit/themes': 1.2.0
+      '@openuxkit/themes': 1.3.1
 
   '@oxc-project/types@0.133.0': {}
 
@@ -11276,13 +11276,13 @@ snapshots:
       powershell-utils: 0.2.1
       wsl-utils: 1.0.1
 
-  openvue@1.1.1(vue@3.5.46(typescript@5.9.3)):
+  openvue@1.2.0(vue@3.5.46(typescript@5.9.3)):
     dependencies:
       '@openuxkit/styled': 1.0.0
       '@openuxkit/styles': 1.1.0
       '@openuxkit/utils': 1.0.1
-      '@openvue/core': 1.1.1(vue@3.5.46(typescript@5.9.3))
-      '@openvue/icons': 1.1.1(vue@3.5.46(typescript@5.9.3))
+      '@openvue/core': 1.2.0(vue@3.5.46(typescript@5.9.3))
+      '@openvue/icons': 1.2.0(vue@3.5.46(typescript@5.9.3))
     transitivePeerDependencies:
       - vue
 

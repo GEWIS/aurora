@@ -227,7 +227,7 @@
 				"type": "object"
 			},
 			"EventSpec": {
-				"anyOf": [
+				"oneOf": [
 					{
 						"$ref": "#/components/schemas/TimedEventReset"
 					},
@@ -249,7 +249,19 @@
 					{
 						"$ref": "#/components/schemas/TimedEventSetScreenFilter"
 					}
-				]
+				],
+				"discriminator": {
+					"propertyName": "type",
+					"mapping": {
+						"system-reset": "#/components/schemas/TimedEventReset",
+						"clean-audit-logs": "#/components/schemas/TimedEventCleanAuditLogs",
+						"switch-handler-audio": "#/components/schemas/TimedEventSwitchHandlerAudio",
+						"switch-handler-lights": "#/components/schemas/TimedEventSwitchHandlerLights",
+						"switch-handler-screen": "#/components/schemas/TimedEventSwitchHandlerScreen",
+						"timed-event-set-static-poster": "#/components/schemas/TimedEventSetStaticPoster",
+						"timed-event-set-screen-filter": "#/components/schemas/TimedEventSetScreenFilter"
+					}
+				}
 			},
 			"TimedEventResponse": {
 				"properties": {
@@ -2491,14 +2503,21 @@
 					},
 					"events": {
 						"items": {
-							"anyOf": [
+							"oneOf": [
 								{
 									"$ref": "#/components/schemas/HornEvent"
 								},
 								{
 									"$ref": "#/components/schemas/SongEvent"
 								}
-							]
+							],
+							"discriminator": {
+								"propertyName": "type",
+								"mapping": {
+									"horn": "#/components/schemas/HornEvent",
+									"song": "#/components/schemas/SongEvent"
+								}
+							}
 						},
 						"type": "array"
 					},
@@ -6215,14 +6234,21 @@
 				"type": "object"
 			},
 			"FixedPositionProps": {
-				"anyOf": [
+				"oneOf": [
 					{
 						"$ref": "#/components/schemas/FixedPositionPropsAbs"
 					},
 					{
 						"$ref": "#/components/schemas/FixedPositionPropsRel"
 					}
-				]
+				],
+				"discriminator": {
+					"propertyName": "variant",
+					"mapping": {
+						"Absolute": "#/components/schemas/FixedPositionPropsAbs",
+						"Relative": "#/components/schemas/FixedPositionPropsRel"
+					}
+				}
 			},
 			"FixedPositionCreateParams": {
 				"allOf": [
@@ -6500,7 +6526,7 @@
 				"type": "object"
 			},
 			"LightsPredefinedEffectProperties": {
-				"anyOf": [
+				"oneOf": [
 					{
 						"$ref": "#/components/schemas/LightsButtonColors"
 					},
@@ -6522,7 +6548,19 @@
 					{
 						"$ref": "#/components/schemas/LightsButtonNull"
 					}
-				]
+				],
+				"discriminator": {
+					"propertyName": "type",
+					"mapping": {
+						"LightsButtonColors": "#/components/schemas/LightsButtonColors",
+						"LightsButtonEffectColor": "#/components/schemas/LightsButtonEffectColor",
+						"LightsButtonEffectMovement": "#/components/schemas/LightsButtonEffectMovement",
+						"LightsButtonReset": "#/components/schemas/LightsButtonReset",
+						"LightsButtonSwitch": "#/components/schemas/LightsButtonSwitch",
+						"LightsButtonStrobe": "#/components/schemas/LightsButtonStrobe",
+						"LightsButtonNull": "#/components/schemas/LightsButtonNull"
+					}
+				}
 			},
 			"LightsPredefinedEffectResponse": {
 				"properties": {
@@ -7047,12 +7085,6 @@
 			},
 			"HttpApiException": {
 				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"message": {
-						"type": "string"
-					},
 					"stack": {
 						"type": "string"
 					},
@@ -7064,13 +7096,19 @@
 					"status": {
 						"type": "number",
 						"format": "double"
+					},
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
 					}
 				},
 				"required": [
-					"name",
-					"message",
 					"statusCode",
-					"status"
+					"status",
+					"message",
+					"name"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -9402,7 +9440,8 @@
 										"sessionName",
 										"state"
 									],
-									"type": "object"
+									"type": "object",
+									"nullable": true
 								}
 							}
 						}
@@ -9861,8 +9900,8 @@
 								"schema": {
 									"type": "string",
 									"enum": [
-										"Centurion not yet fully initialized. Please wait and try again later",
-										""
+										"",
+										"Centurion not yet fully initialized. Please wait and try again later"
 									]
 								}
 							}

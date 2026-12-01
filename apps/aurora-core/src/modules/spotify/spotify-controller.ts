@@ -1,4 +1,4 @@
-import { Delete, Get, Post, Query, Request, Res, Response, Route, Tags } from 'tsoa';
+import { Delete, Get, Post, QueryParam, Request, Res, Response, Route, Tags } from 'tsoa';
 import { injectable } from 'inversify';
 import { Controller, TsoaResponse } from '@tsoa/runtime';
 import { Request as ExpressRequest } from 'express';
@@ -75,9 +75,9 @@ export class SpotifyController extends Controller {
     @Res() invalidStateResponse: TsoaResponse<HttpStatusCode.PreconditionFailed, string>,
     @Res() errorResponse: TsoaResponse<HttpStatusCode.BadRequest, string>,
     @Res() profileNotFoundResponse: TsoaResponse<HttpStatusCode.InternalServerError, string>,
-    @Query() state: string,
-    @Query() code?: string,
-    @Query() error?: string,
+    @QueryParam() state: string,
+    @QueryParam() code?: string,
+    @QueryParam() error?: string,
   ): Promise<SpotifyUserProfile> {
     const { spotifyOAuthState } = req.signedCookies;
     if (state !== spotifyOAuthState) {

@@ -2,7 +2,7 @@ import HandlerManager from '../../../root/handler-manager';
 import { injectable } from 'inversify';
 import { Screen } from '../../../root/entities';
 import { CarouselPosterHandler } from '../index';
-import { Body, Get, Post, Put, Query, Request, Route, Security, Tags } from 'tsoa';
+import { Body, Get, Post, Put, QueryParam, Request, Route, Security, Tags } from 'tsoa';
 import { SecurityNames } from '../../../../helpers/security';
 import { securityGroups } from '../../../../helpers/security-groups';
 import logger from '../../../../logger';
@@ -49,7 +49,7 @@ export class CarouselPosterController extends Controller {
 
   @Security(SecurityNames.LOCAL, securityGroups.poster.base)
   @Get('')
-  public async getPosters(@Query() includeHidden?: boolean): Promise<CarouselResponse> {
+  public async getPosters(@QueryParam() includeHidden?: boolean): Promise<CarouselResponse> {
     const posters = await this.screenHandler.posterService.getAllPosters();
 
     const borrelMode = this.borrelModeManager.isActive();

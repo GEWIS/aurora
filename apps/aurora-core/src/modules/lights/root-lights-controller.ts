@@ -1,4 +1,4 @@
-import { Body, Get, Post, Query, Request, Route, Tags } from 'tsoa';
+import { Body, Get, Post, QueryParam, Request, Route, Tags } from 'tsoa';
 import { Controller } from '@tsoa/runtime';
 import RootLightsService, {
   LightsControllerCreateParams,
@@ -64,7 +64,9 @@ export class RootLightsController extends Controller {
 
   @Security(SecurityNames.LOCAL, securityGroups.light.base)
   @Get('switch')
-  public async getAllLightsSwitches(@Query() enabled?: boolean): Promise<LightsSwitchResponse[]> {
+  public async getAllLightsSwitches(
+    @QueryParam() enabled?: boolean,
+  ): Promise<LightsSwitchResponse[]> {
     const switches = await new RootLightsService().getAllLightsSwitches(undefined, enabled);
     return switches.map((s) => RootLightsService.toLightsSwitchResponse(s));
   }

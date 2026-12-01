@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Path, Post, Put, Query, Request, Route, Tags } from 'tsoa';
+import { Body, Delete, Get, Path, Post, Put, QueryParam, Request, Route, Tags } from 'tsoa';
 import { injectable } from 'inversify';
 import { Controller } from '@tsoa/runtime';
 import { Request as ExpressRequest } from 'express';
@@ -98,8 +98,8 @@ export class InfoScreenController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.infoscreen.base)
   @Get('weather')
   public async getInfoWeather(
-    @Query() lat?: number,
-    @Query() lon?: number,
+    @QueryParam() lat?: number,
+    @QueryParam() lon?: number,
   ): Promise<WeatherResponse> {
     return new WeatherService().getWeather(lat, lon);
   }
@@ -107,15 +107,15 @@ export class InfoScreenController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.infoscreen.base)
   @Get('rain-radar')
   public async getInfoRainRadar(
-    @Query() lat?: string,
-    @Query() lon?: string,
+    @QueryParam() lat?: string,
+    @QueryParam() lon?: string,
   ): Promise<RainRadarResponse> {
     return new RainRadarService().getForecast(lat, lon);
   }
 
   @Security(SecurityNames.LOCAL, securityGroups.infoscreen.base)
   @Get('trains')
-  public async getInfoTrains(@Query() station?: string): Promise<TrainResponse[]> {
+  public async getInfoTrains(@QueryParam() station?: string): Promise<TrainResponse[]> {
     return applyTreinLimbo(await new NsTrainsService().getTrains(station));
   }
 
@@ -127,7 +127,7 @@ export class InfoScreenController extends Controller {
 
   @Security(SecurityNames.LOCAL, securityGroups.infoscreen.base)
   @Get('agenda')
-  public async getInfoAgenda(@Query() url?: string): Promise<AgendaEvent[]> {
+  public async getInfoAgenda(@QueryParam() url?: string): Promise<AgendaEvent[]> {
     return new CalendarService().getTodaysEvents(url);
   }
 
@@ -241,7 +241,7 @@ export class InfoScreenController extends Controller {
   @Post('keyholders/sync')
   public async syncInfoKeyholders(
     @Request() req: ExpressRequest,
-    @Query() dryRun?: boolean,
+    @QueryParam() dryRun?: boolean,
   ): Promise<KeyholderSyncResult> {
     const service = GewisKeyholderSyncService.fromEnv();
     if (!service) {
@@ -482,7 +482,7 @@ export class InfoScreenController extends Controller {
    */
   @Security(SecurityNames.LOCAL, securityGroups.infoscreen.base)
   @Get('services')
-  public async getInfoServices(@Query() url?: string): Promise<ServicesHealthResponse> {
+  public async getInfoServices(@QueryParam() url?: string): Promise<ServicesHealthResponse> {
     return this.servicesHealthService.getHealth(url);
   }
 

@@ -1,4 +1,4 @@
-import { Controller, Queries } from '@tsoa/runtime';
+import { Controller, QueryParams } from '@tsoa/runtime';
 import { Get, Route, Security, Tags } from 'tsoa';
 import AuditService, {
   GetAuditLogEntryParams,
@@ -13,7 +13,7 @@ export class AuditController extends Controller {
   @Get()
   @Security(SecurityNames.LOCAL, securityGroups.audit.base)
   public async getAuditLogs(
-    @Queries() params: GetAuditLogEntryParams,
+    @QueryParams() params: GetAuditLogEntryParams,
   ): Promise<PaginatedAuditLogEntryResponse> {
     const queryParams = {
       ...params,

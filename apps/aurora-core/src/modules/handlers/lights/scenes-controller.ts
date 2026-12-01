@@ -1,6 +1,18 @@
 import { Controller, TsoaResponse } from '@tsoa/runtime';
 import { injectable } from 'inversify';
-import { Body, Delete, Get, Post, Put, Query, Request, Res, Route, Security, Tags } from 'tsoa';
+import {
+  Body,
+  Delete,
+  Get,
+  Post,
+  Put,
+  QueryParam,
+  Request,
+  Res,
+  Route,
+  Security,
+  Tags,
+} from 'tsoa';
 import { Request as ExpressRequest } from 'express';
 import ScenesService, {
   ActiveSceneResponse,
@@ -35,7 +47,7 @@ export class ScenesController extends Controller {
    */
   @Security(SecurityNames.LOCAL, securityGroups.scenes.base)
   @Get('scene')
-  public async getAllScenes(@Query() favorite?: boolean): Promise<LightsSceneResponse[]> {
+  public async getAllScenes(@QueryParam() favorite?: boolean): Promise<LightsSceneResponse[]> {
     const scenes = await new ScenesService().getScenes({ favorite });
     return scenes.map((s) => ScenesService.toSceneResponse(s));
   }

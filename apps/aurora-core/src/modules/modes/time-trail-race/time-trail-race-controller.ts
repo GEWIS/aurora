@@ -5,7 +5,8 @@ import { Request as ExpressRequest } from 'express';
 import TimeTrailRaceMode from './time-trail-race-mode';
 import ModeManager from '../mode-manager';
 import { SecurityNames } from '../../../helpers/security';
-import { RegisterPlayerParams } from '../../events/time-trail-race-entities';
+import { RegisterPlayerParams, ScoreboardItem } from '../../events/time-trail-race-entities';
+import { TimeTrailRaceState } from '../../events/time-trail-race-state';
 import ModeDisabledError from '../mode-disabled-error';
 import { InvalidStateError } from './time-trail-race-invalid-state-error';
 import logger from '../../../logger';
@@ -25,7 +26,11 @@ export class TimeTrailRaceController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.timetrail.subscriber)
   @Get('')
   @Response<string>(409, 'Endpoint is disabled in the server settings')
-  public getRaceState() {
+  public getRaceState(): {
+    state: TimeTrailRaceState;
+    sessionName: string;
+    scoreboard: ScoreboardItem[];
+  } | null {
     const mode = this.modeManager.getMode(TimeTrailRaceMode) as TimeTrailRaceMode | undefined;
     if (mode === undefined) {
       return null;

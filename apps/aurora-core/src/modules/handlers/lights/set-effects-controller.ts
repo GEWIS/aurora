@@ -45,7 +45,7 @@ export class SetEffectsController extends Controller {
     id: number,
     @Request() req: ExpressRequest,
     @Body() effects: LightsEffectsColorCreateParams[],
-  ) {
+  ): Promise<{ message: string }> {
     const handler: SetEffectsHandler | undefined = this.handlerManager
       .getHandlers(LightsGroup)
       .find((h) => h.constructor.name === SetEffectsHandler.name) as SetEffectsHandler | undefined;
@@ -119,7 +119,7 @@ export class SetEffectsController extends Controller {
     id: number,
     @Request() req: ExpressRequest,
     @Body() effects: LightsEffectsMovementCreateParams[],
-  ) {
+  ): Promise<{ message: string }> {
     const handler: SetEffectsHandler | undefined = this.handlerManager
       .getHandlers(LightsGroup)
       .find((h) => h.constructor.name === SetEffectsHandler.name) as SetEffectsHandler | undefined;

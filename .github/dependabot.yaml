@@ -14,7 +14,8 @@ updates:
       tsoa:
         patterns:
           - 'tsoa'
-          - '@tsoa/*'
+          - '@tsoa/cli'
+          - '@tsoa/runtime'
       react:
         patterns:
           - 'react'
@@ -27,7 +28,8 @@ updates:
       openvue:
         patterns:
           - 'openvue'
-          - '@openvue/*'
+          - '@openvue/core'
+          - '@openvue/themes'
         update-types:
           - 'minor'
           - 'patch'

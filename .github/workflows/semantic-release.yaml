@@ -10,17 +10,28 @@ jobs:
     uses: GEWIS/actions/.github/workflows/versioning.yml@v1
 
   release:
-    uses: GEWIS/actions/.github/workflows/docker-release.yml@v1
+    uses: GEWIS/actions/.github/workflows/docker-release-trusted.yml@v1
     needs: versioning
     if: ${{ needs.versioning.outputs.next-version != '' }}
+    permissions:
+      contents: read
+      id-token: write
 
     with:
       projects: '[".", ".", "."]'
       dockerfiles: '["apps/aurora-core/Dockerfile", "apps/aurora-client/Dockerfile", "apps/aurora-backoffice/Dockerfile"]'
       version: ${{ needs.versioning.outputs.next-version }}
-      docker-registry: 'abc.docker-registry.gewis.nl'
       docker-paths: '["nc/aurora/core", "nc/aurora/client", "nc/aurora/backoffice"]'
-      github-registry: 'true'
+
+  deploy:
+    needs: [versioning, release]
+    if: ${{ needs.versioning.outputs.next-version != '' }}
+    permissions: {}
+    uses: GEWIS/actions/.github/workflows/deployment-update.yml@v1
+    with:
+      overlay: 'aurora/prod'
+      images: '["registry.net.gewis.nl/aurora/core", "registry.net.gewis.nl/aurora/client", "registry.net.gewis.nl/aurora/backoffice"]'
+      tag: ${{ needs.versioning.outputs.next-version }}
     secrets:
-      REGISTRY_USERNAME: ${{ secrets.SVC_GH_ABCNC_USERNAME }}
-      REGISTRY_PASSWORD: ${{ secrets.SVC_GH_ABCNC_PWD }}
+      APP_CLIENT_ID: ${{ secrets.ABC_DEPLOYMENTS_APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.ABC_DEPLOYMENTS_APP_PRIVATE_KEY }}

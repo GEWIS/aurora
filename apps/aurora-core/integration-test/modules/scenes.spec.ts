@@ -36,6 +36,13 @@ function getSceneColorEffects(id: number) {
   return entry?.[1];
 }
 
+function getSceneMovementEffects(id: number) {
+  const entry = Array.from(getScenesHandler()['groupMovementEffects'].entries()).find(
+    ([group]) => group.id === id,
+  );
+  return entry?.[1];
+}
+
 async function createScene(name: string, effects: object[], sceneCycle: object = cycle) {
   const res = await testApp.authorizedAgent
     .post('/api/handler/lights/scenes/scene')
@@ -664,6 +671,49 @@ describe('ScenesHandler cycle', () => {
     // ASSERT
     expect(duringEmptyStep).toBe(before);
     expect(getSceneColorEffects(groupId)).toMatchObject([{ props: { color: 'green' } }]);
+  });
+
+  it('keeps the movement objects of a group when only its colors change', async () => {
+    // ARRANGE
+    const movement = { type: 'SearchLight', props: { cycleTime: 10000 } };
+    await applyScene(
+      [
+        { ...redEffect, lightsGroups: [groupId] },
+        { ...movement, step: 0, lightsGroups: [groupId] },
+        { ...greenEffect, step: 1, lightsGroups: [groupId] },
+        { ...movement, step: 1, lightsGroups: [groupId] },
+      ],
+      { cycleTrigger: 'beats', stepLengths: [1, 1] },
+    );
+    const movementBefore = getSceneMovementEffects(groupId);
+
+    // ACT
+    getScenesHandler().beat(beatEvent);
+
+    // ASSERT
+    expect(getSceneMovementEffects(groupId)).toBe(movementBefore);
+    expect(getSceneColorEffects(groupId)).toMatchObject([{ props: { color: 'green' } }]);
+  });
+
+  it('keeps the color objects of a group when only its movement changes', async () => {
+    // ARRANGE
+    await applyScene(
+      [
+        { ...redEffect, lightsGroups: [groupId] },
+        { type: 'SearchLight', props: { cycleTime: 10000 }, step: 0, lightsGroups: [groupId] },
+        { ...redEffect, step: 1, lightsGroups: [groupId] },
+        { type: 'SearchLight', props: { cycleTime: 20000 }, step: 1, lightsGroups: [groupId] },
+      ],
+      { cycleTrigger: 'beats', stepLengths: [1, 1] },
+    );
+    const colorBefore = getSceneColorEffects(groupId);
+
+    // ACT
+    getScenesHandler().beat(beatEvent);
+
+    // ASSERT
+    expect(getSceneColorEffects(groupId)).toBe(colorBefore);
+    expect(getSceneMovementEffects(groupId)).toMatchObject([{ props: { cycleTime: 20000 } }]);
   });
 
   it('gives a group that joins mid-cycle the effects of the current step', async () => {

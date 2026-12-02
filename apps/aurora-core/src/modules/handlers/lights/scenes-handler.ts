@@ -6,6 +6,9 @@ import { LIGHTS_EFFECTS_MOVEMENT } from '../../lights/effects/movement';
 import { LightsGroup } from '../../lights/entities';
 import { BeatEvent } from '../../events/music-emitter-events';
 
+const COLOR_EFFECT_NAMES: string[] = LIGHTS_EFFECTS_COLOR.map((e) => e.name);
+const MOVEMENT_EFFECT_NAMES: string[] = LIGHTS_EFFECTS_MOVEMENT.map((e) => e.name);
+
 export class ScenesHandler extends EffectsHandler {
   /**
    * Scene that is currently active, if any. Lights groups that are registered
@@ -83,13 +86,39 @@ export class ScenesHandler extends EffectsHandler {
     this.beatsInStep = 0;
 
     this.entities.forEach((group) => {
+      const previousStep = ScenesHandler.getGroupStep(scene, group, previousIndex);
       const step = ScenesHandler.getGroupStep(scene, group, this.stepIndex);
-      if (step === ScenesHandler.getGroupStep(scene, group, previousIndex)) return;
+      if (step === previousStep) return;
+      const colorChanged =
+        ScenesHandler.getEffectsKey(scene, group, step, COLOR_EFFECT_NAMES) !==
+        ScenesHandler.getEffectsKey(scene, group, previousStep, COLOR_EFFECT_NAMES);
+      const movementChanged =
+        ScenesHandler.getEffectsKey(scene, group, step, MOVEMENT_EFFECT_NAMES) !==
+        ScenesHandler.getEffectsKey(scene, group, previousStep, MOVEMENT_EFFECT_NAMES);
       // Not clearEffect(), which looks the group up by ID and would hit another copy of it
-      this.destroyEffect(this.groupColorEffects.get(group));
-      this.destroyEffect(this.groupMovementEffects.get(group));
-      this.applySceneToGroup(scene, group);
+      if (colorChanged) this.destroyEffect(this.groupColorEffects.get(group));
+      if (movementChanged) this.destroyEffect(this.groupMovementEffects.get(group));
+      this.applySceneToGroup(scene, group, colorChanged, movementChanged);
     });
+  }
+
+  private static getEffectsKey(
+    scene: LightsScene,
+    group: LightsGroup,
+    step: number | undefined,
+    effectNames: string[],
+  ): string {
+    return scene.effects
+      .filter(
+        (e) =>
+          e.group.id === group.id &&
+          e.step === step &&
+          e.effectName !== null &&
+          effectNames.includes(e.effectName),
+      )
+      .map((e) => `${e.effectName}\0${e.effectProps}`)
+      .sort()
+      .join('\n');
   }
 
   /**
@@ -114,7 +143,12 @@ export class ScenesHandler extends EffectsHandler {
    * @param group Group object registered to this handler. Duplicate group copies
    * behave as different objects in the effect maps.
    */
-  private applySceneToGroup(scene: LightsScene, group: LightsGroup): void {
+  private applySceneToGroup(
+    scene: LightsScene,
+    group: LightsGroup,
+    applyColor = true,
+    applyMovement = true,
+  ): void {
     const step = ScenesHandler.getGroupStep(scene, group, this.stepIndex);
     if (step === undefined) return;
 
@@ -130,24 +164,25 @@ export class ScenesHandler extends EffectsHandler {
       return;
     }
 
-    const lightsEffectsColorNames = LIGHTS_EFFECTS_COLOR.map((e) => e.name);
-    const lightsEffectsMovementNames = LIGHTS_EFFECTS_MOVEMENT.map((e) => e.name);
-
-    this.groupColorEffects.set(
-      group,
-      effects
-        .filter(({ effectName }) => lightsEffectsColorNames.includes(effectName as any))
-        .map(({ effectName, effectProps }) =>
-          databaseEffectToObject(group, effectName, effectProps),
-        ),
-    );
-    this.groupMovementEffects.set(
-      group,
-      effects
-        .filter(({ effectName }) => lightsEffectsMovementNames.includes(effectName as any))
-        .map(({ effectName, effectProps }) =>
-          databaseEffectToObject(group, effectName, effectProps),
-        ),
-    );
+    if (applyColor) {
+      this.groupColorEffects.set(
+        group,
+        effects
+          .filter(({ effectName }) => COLOR_EFFECT_NAMES.includes(effectName))
+          .map(({ effectName, effectProps }) =>
+            databaseEffectToObject(group, effectName, effectProps),
+          ),
+      );
+    }
+    if (applyMovement) {
+      this.groupMovementEffects.set(
+        group,
+        effects
+          .filter(({ effectName }) => MOVEMENT_EFFECT_NAMES.includes(effectName))
+          .map(({ effectName, effectProps }) =>
+            databaseEffectToObject(group, effectName, effectProps),
+          ),
+      );
+    }
   }
 }

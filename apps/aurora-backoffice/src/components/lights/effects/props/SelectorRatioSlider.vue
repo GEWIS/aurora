@@ -7,7 +7,7 @@
         :max-fraction-digits="2"
         :min-fraction-digits="0"
         :model-value="value"
-        @blur="(event) => handleNumberInputChange(event.value)"
+        @update:model-value="(newValue) => newValue != null && onChange(newValue)"
       />
       <label :for="inputId">{{ name }}</label>
     </FloatLabel>
@@ -40,11 +40,6 @@ const emit = defineEmits<{
 
 // The same effect settings can be shown multiple times on a page (e.g. in a scene)
 const inputId = `${props.id}-${useId()}`;
-
-const handleNumberInputChange = (newValue: string) => {
-  const asNumber = Number(newValue);
-  if (!Number.isNaN(asNumber)) onChange(asNumber);
-};
 
 const onChange = (newValue: number) => {
   if (newValue < props.min) {

@@ -22,3 +22,16 @@ jobs:
       dockerfiles: '["apps/aurora-core/Dockerfile", "apps/aurora-client/Dockerfile", "apps/aurora-backoffice/Dockerfile"]'
       version: ${{ needs.versioning.outputs.next-version }}
       docker-paths: '["nc/aurora/core", "nc/aurora/client", "nc/aurora/backoffice"]'
+
+  deploy:
+    needs: [versioning, release]
+    if: ${{ needs.versioning.outputs.next-version != '' }}
+    permissions: {}
+    uses: GEWIS/actions/.github/workflows/deployment-update.yml@v1
+    with:
+      overlay: 'aurora/prod'
+      images: '["registry.net.gewis.nl/aurora/core", "registry.net.gewis.nl/aurora/client", "registry.net.gewis.nl/aurora/backoffice"]'
+      tag: ${{ needs.versioning.outputs.next-version }}
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.ABC_DEPLOYMENTS_APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.ABC_DEPLOYMENTS_APP_PRIVATE_KEY }}

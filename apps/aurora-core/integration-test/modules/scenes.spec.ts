@@ -36,10 +36,6 @@ function getSceneColorEffects(id: number) {
   return entry?.[1];
 }
 
-/**
- * Get the movement effects the ScenesHandler currently has for the given lights group,
- * or undefined if the group is not registered to the ScenesHandler
- */
 function getSceneMovementEffects(id: number) {
   const entry = Array.from(getScenesHandler()['groupMovementEffects'].entries()).find(
     ([group]) => group.id === id,

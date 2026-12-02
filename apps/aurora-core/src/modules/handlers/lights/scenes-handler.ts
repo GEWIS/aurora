@@ -76,9 +76,8 @@ export class ScenesHandler extends EffectsHandler {
   }
 
   /**
-   * Move the scene to its next step. Effects of a kind (color or movement) that are the same
-   * in both steps keep their effect objects, so their progression is not reset. For example,
-   * a movement continues while only the colors change.
+   * Move the scene to its next step. Groups that show the same effects in both steps
+   * keep their effect objects, so their progression is not reset
    */
   private nextStep(scene: LightsScene): void {
     const previousIndex = this.stepIndex;
@@ -103,10 +102,6 @@ export class ScenesHandler extends EffectsHandler {
     });
   }
 
-  /**
-   * Get a key that is equal for two steps if and only if the given group has the same
-   * effects with the given names in both
-   */
   private static getEffectsKey(
     scene: LightsScene,
     group: LightsGroup,
@@ -147,8 +142,6 @@ export class ScenesHandler extends EffectsHandler {
    * @param scene
    * @param group Group object registered to this handler. Duplicate group copies
    * behave as different objects in the effect maps.
-   * @param applyColor Whether to replace the group's color effects
-   * @param applyMovement Whether to replace the group's movement effects
    */
   private applySceneToGroup(
     scene: LightsScene,

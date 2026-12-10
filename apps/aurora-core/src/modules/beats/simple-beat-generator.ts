@@ -73,7 +73,7 @@ export class SimpleBeatGenerator extends BeatGenerator {
     const event: BeatEvent = {
       beat: {
         start: (new Date().getTime() - this.beatStart.getTime()) / 1000,
-        duration: this.beatInterval,
+        duration: this.beatInterval / 1000,
         confidence: 0.5,
       },
     };

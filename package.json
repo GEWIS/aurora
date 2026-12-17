@@ -20,13 +20,13 @@
     "prepare-husky": "husky"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
     "open": "11.0.4",
-    "prettier": "3.10.1",
-    "tsx": "4.23.15",
-    "turbo": "2.11.13"
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "turbo": "2.11.14"
   },
   "engines": {
     "node": ">=22.0.0"

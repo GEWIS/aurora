@@ -48,15 +48,15 @@ All subscribers authenticate with an API key, then maintain a persistent SocketI
 
 ## Repositories
 
-| Repository                                                                  | Role                                                                                       | Tech                         |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------- |
-| `aurora-core` (this repo)                                                   | Central publisher — receives commands and pushes state to all subscribers                  | TypeScript, NodeJS, SocketIO |
-| `aurora-backoffice` (this repo)                                             | Web management UI for humans to control Aurora                                             | TypeScript, Vue, OpenVue     |
-| `aurora-client` (this repo)                                                 | Narrowcasting screen client — displays posters and information on screens                  | TypeScript, NodeJS, SocketIO |
-| [aurora-audio-player](https://github.com/GEWIS/aurora-audio-player)         | Audio subscriber — plays music as commanded by the core                                    | TypeScript, NodeJS           |
-| [aurora-lights-proxy](https://github.com/GEWIS/aurora-lights-proxy)         | DMX controller bridge — forwards DMX packets from core to ArtNet hardware                  | Python, Art-Net              |
-| [aurora-lights-simulator](https://github.com/GEWIS/aurora-lights-simulator) | Lights effect development tool — simulate DMX output without physical hardware             | TypeScript, NodeJS           |
-| [aurora-beat-detector](https://github.com/GEWIS/aurora-beat-detector)       | Real-time beat detection — sends beat events to core so lights sync to music automatically | TypeScript, NodeJS           |
+| Repository                                                            | Role                                                                                       | Tech                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------- |
+| `aurora-core` (this repo)                                             | Central publisher — receives commands and pushes state to all subscribers                  | TypeScript, NodeJS, SocketIO |
+| `aurora-backoffice` (this repo)                                       | Web management UI for humans to control Aurora                                             | TypeScript, Vue, OpenVue     |
+| `aurora-client` (this repo)                                           | Narrowcasting screen client — displays posters and information on screens                  | TypeScript, React, SocketIO  |
+| `aurora-lights-simulator` (this repo)                                 | Lights effect development tool — top-down room simulator for DMX output without hardware   | TypeScript, React, SocketIO  |
+| [aurora-audio-player](https://github.com/GEWIS/aurora-audio-player)   | Audio subscriber — plays music as commanded by the core                                    | TypeScript, NodeJS           |
+| [aurora-lights-proxy](https://github.com/GEWIS/aurora-lights-proxy)   | DMX controller bridge — forwards DMX packets from core to ArtNet hardware                  | Python, Art-Net              |
+| [aurora-beat-detector](https://github.com/GEWIS/aurora-beat-detector) | Real-time beat detection — sends beat events to core so lights sync to music automatically | TypeScript, NodeJS           |
 
 ## Prerequisites
 
@@ -88,7 +88,7 @@ cd apps/aurora-core && pnpm dev
 
 ## Development with Docker Compose
 
-The monorepo includes a one-command Docker Compose setup that runs the core, backoffice, client (narrowcasting), and their dependencies together.
+The monorepo includes a one-command Docker Compose setup that runs the core, backoffice, client (narrowcasting), lights simulator, and their dependencies together.
 
 ### Prerequisites
 
@@ -107,10 +107,11 @@ This will:
 1. Start the **core** (`http://localhost:3000`) with a pre-seeded SQLite database (GEWIS data set)
 2. Start the **backoffice** (`http://localhost:8080`)
 3. Start the **client** (`http://localhost:8081`) with Vite dev server proxying API calls to the core
-4. Wait for the core to be ready and the database seeded
-5. Extract the first screen's API key from the database
-6. Open the client, backoffice, and API docs in your browser
-7. Stay running in the foreground — press **Ctrl-C** to stop the environment gracefully
+4. Start the **lights simulator** (`http://127.0.0.1:8082`, using `127.0.0.1` so its session cookie stays isolated from `localhost`)
+5. Wait for the core to be ready and the database seeded
+6. Extract the first screen's and lights controller's API keys from the database
+7. Open the client, backoffice, lights simulator, and API docs in your browser
+8. Stay running in the foreground — press **Ctrl-C** to stop the environment gracefully
 
 ### Teardown
 

@@ -216,12 +216,8 @@ export default async function seedDatabase() {
     pars: [],
     movingHeadRgbs: [],
     movingHeadWheels: [
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 385, positionX: 0 },
-      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 161, positionX: 1 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 401, positionX: 2 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 417, positionX: 3 },
-      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 177, positionX: 4 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 433, positionX: 5 },
+      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 161, positionX: 0 },
+      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 177, positionX: 1 },
     ],
   });
   if (!gewisMHRoom) throw new Error('GEWIS MHs not created');

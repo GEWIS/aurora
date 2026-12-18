@@ -1,8 +1,10 @@
 import { Controller, Patch, TsoaResponse, UploadedFile } from '@tsoa/runtime';
-import { Body, Delete, Get, Post, Put, Res, Route, Security, Tags } from 'tsoa';
+import { Body, Delete, Get, Post, Put, Request, Res, Route, Security, Tags } from 'tsoa';
+import { Request as ExpressRequest } from 'express';
 import { SecurityNames } from '../../../../../helpers/security';
 import { securityGroups } from '../../../../../helpers/security-groups';
 import { HttpStatusCode } from 'axios';
+import logger from '../../../../../logger';
 import PosterService, {
   CreatePosterRequest,
   PosterResponse,
@@ -47,6 +49,7 @@ export class PosterController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.poster.privileged)
   @Post('items')
   public async createPoster(
+    @Request() req: ExpressRequest,
     @Body() body: CreatePosterRequest,
     @Res()
     invalidPosterTypeResponse: TsoaResponse<HttpStatusCode.BadRequest, 'Unknown Poster Type'>,
@@ -56,6 +59,10 @@ export class PosterController extends Controller {
       return invalidPosterTypeResponse(HttpStatusCode.BadRequest, 'Unknown Poster Type');
     }
     const poster = await this.service.createPoster(body);
+    var createdFields = Object.keys(body)
+      .map((key) => `${key}: ${body[key as keyof CreatePosterRequest]}`)
+      .join(', ');
+    logger.audit(req.user, `Created poster id ${poster.id} with fields: ${createdFields}`);
     return this.service.toResponse(poster);
   }
 
@@ -69,6 +76,7 @@ export class PosterController extends Controller {
   @Put('items/{id}/media')
   public async attachMedia(
     id: number,
+    @Request() req: ExpressRequest,
     @UploadedFile() file: Express.Multer.File,
     @Res()
     invalidFileTypeResponse: TsoaResponse<HttpStatusCode.UnsupportedMediaType, string>,
@@ -82,6 +90,7 @@ export class PosterController extends Controller {
     }
 
     const poster = await this.service.attachMedia(id, file.originalname, file.buffer);
+    logger.audit(req.user, `Attached media file ${file.originalname} to poster id ${poster.id}`);
     return this.service.toResponse(poster);
   }
 
@@ -92,8 +101,13 @@ export class PosterController extends Controller {
    */
   @Security(SecurityNames.LOCAL, securityGroups.poster.privileged)
   @Delete('items/{id}/media/{fileId}')
-  public async removeMedia(id: number, fileId: number): Promise<PosterResponse> {
+  public async removeMedia(
+    id: number,
+    fileId: number,
+    @Request() req: ExpressRequest,
+  ): Promise<PosterResponse> {
     const poster = await this.service.removeMedia(id, fileId);
+    logger.audit(req.user, `Removed media file id ${fileId} from poster id ${poster.id}`);
     return this.service.toResponse(poster);
   }
 
@@ -103,8 +117,9 @@ export class PosterController extends Controller {
    */
   @Security(SecurityNames.LOCAL, securityGroups.poster.privileged)
   @Delete('items/{id}')
-  public async deletePoster(id: number): Promise<void> {
+  public async deletePoster(id: number, @Request() req: ExpressRequest): Promise<void> {
     await this.service.deletePoster(id);
+    logger.audit(req.user, `Deleted poster id ${id}`);
   }
 
   /**
@@ -117,8 +132,13 @@ export class PosterController extends Controller {
   public async updatePoster(
     id: number,
     @Body() body: UpdatePosterRequest,
+    @Request() req: ExpressRequest,
   ): Promise<PosterResponse> {
     const poster = await this.service.updatePoster(id, body);
+    var updatedFields = Object.keys(body)
+      .map((key) => `${key}: ${body[key as keyof UpdatePosterRequest]}`)
+      .join(', ');
+    logger.audit(req.user, `Updated poster id ${poster.id} with fields: ${updatedFields}`);
     return this.service.toResponse(poster);
   }
 }

@@ -1,4 +1,4 @@
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { useEffect, useState } from 'react';
 import {
   getRaceState,
@@ -22,7 +22,7 @@ import NextPlayer from './components/NextPlayer';
 import Scoreboard from './components/Scoreboard';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 type RaceInitializedEvent = RaceBaseEvent & {

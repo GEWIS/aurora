@@ -1,6 +1,6 @@
 import './components/index.scss';
 import { useEffect, useRef, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import {
   FooterSize,
   getPosters,
@@ -15,7 +15,7 @@ import { URL_CUSTOM_STYLESHEET, URL_PROGRESS_BAR_LOGO } from './constants';
 import PosterWatermark from './components/PosterWatermark';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function CarouselPosterView({ socket }: Props) {
@@ -118,7 +118,7 @@ export default function CarouselPosterView({ socket }: Props) {
     socket.on('update_posters', handleUpdatePosters);
 
     return () => {
-      socket.removeListener('update_posters', handleUpdatePosters);
+      socket.off('update_posters', handleUpdatePosters);
     };
   }, [socket]);
 

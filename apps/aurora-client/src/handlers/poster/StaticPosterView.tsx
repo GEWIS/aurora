@@ -1,5 +1,5 @@
 import './components/index.scss';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { useEffect, useState } from 'react';
 import {
   getPosterSettings,
@@ -24,7 +24,7 @@ import ProgressBar from './components/ProgressBar';
 import { URL_CUSTOM_STYLESHEET, URL_PROGRESS_BAR_LOGO } from './constants';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function StaticPosterView({ socket }: Props) {
@@ -60,7 +60,7 @@ export default function StaticPosterView({ socket }: Props) {
     socket.on('update_static_poster', handlePosterChangeEvent);
 
     return () => {
-      socket.removeListener('update_static_poster', handlePosterChangeEvent);
+      socket.off('update_static_poster', handlePosterChangeEvent);
     };
   }, [socket]);
 

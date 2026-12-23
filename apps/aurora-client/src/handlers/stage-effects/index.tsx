@@ -1,11 +1,11 @@
 import { EventEmitter } from 'events';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { useEffect, useState } from 'react';
 import StainedGlass from './components/backgrounds/StainedGlass';
 import BeatLogo from './components/BeatLogo';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function StageEffectsView({ socket }: Props) {
@@ -19,7 +19,7 @@ export default function StageEffectsView({ socket }: Props) {
     socket.on('beat', handleBeat);
 
     return () => {
-      socket.removeListener('beat', handleBeat);
+      socket.off('beat', handleBeat);
     };
   }, [eventEmitter, socket]);
 

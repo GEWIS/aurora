@@ -16,14 +16,14 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 8081,
     proxy: {
+      '/api/ws': {
+        target: coreWsUrl,
+        ws: true,
+      },
       '/api': {
         target: coreUrl,
         changeOrigin: true,
         secure: false,
-        ws: true,
-      },
-      '/socket.io': {
-        target: coreWsUrl,
         ws: true,
       },
       '/static/posters': {

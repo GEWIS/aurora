@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { BorrelModeState, getBorrelMode } from '@gewis/aurora-api-client';
 import useBorrelMode from './useBorrelMode';
 
@@ -16,7 +16,7 @@ function fakeSocket() {
     on: vi.fn((event: string, cb: (state?: BorrelModeState) => void) => listeners.set(event, cb)),
     off: vi.fn((event: string) => listeners.delete(event)),
   };
-  return { socket: socket as unknown as Socket, listeners };
+  return { socket: socket as unknown as ChannelSocket, listeners };
 }
 
 describe('useBorrelMode', () => {

@@ -1,4 +1,4 @@
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { useEffect, useState } from 'react';
 import { getScreenFilter, ScreenFilterState } from '@gewis/aurora-api-client';
 
@@ -11,7 +11,7 @@ export interface ScreenFilterEvent extends ScreenFilterState {
 }
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 /**

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { getSpotifyCurrentlyPlaying, TrackChangeEvent } from '@gewis/aurora-api-client';
 import BlurredImage from '../stage-effects/components/backgrounds/BlurredImage';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function SpotifyView({ socket }: Props) {

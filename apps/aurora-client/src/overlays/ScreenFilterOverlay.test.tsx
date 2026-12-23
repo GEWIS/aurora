@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { getScreenFilter } from '@gewis/aurora-api-client';
 import ScreenFilterOverlay, { ScreenFilterEvent } from './ScreenFilterOverlay';
 
@@ -14,7 +14,7 @@ function fakeSocket() {
     on: vi.fn((event: string, cb: (state?: ScreenFilterEvent) => void) => listeners.set(event, cb)),
     off: vi.fn((event: string) => listeners.delete(event)),
   };
-  return { socket: socket as unknown as Socket, listeners };
+  return { socket: socket as unknown as ChannelSocket, listeners };
 }
 
 function layers(container: HTMLElement) {

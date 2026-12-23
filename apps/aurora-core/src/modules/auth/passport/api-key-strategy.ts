@@ -10,6 +10,7 @@ passport.use(
   new CustomStrategy(async (req, callback) => {
     if (!req.body || !req.body.key) {
       callback(new HttpApiException(HttpStatusCode.BadRequest, 'Missing API Key'), undefined);
+      return;
     }
 
     const identity = await getDataSource()

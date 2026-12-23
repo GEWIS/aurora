@@ -157,6 +157,15 @@ describe('POST /api/auth/key', () => {
     expect(res.status).toBe(404);
     expectApiError(res, 404);
   });
+
+  it('returns 400 without a key', async () => {
+    // ACT
+    const res = await testApp.unauthorizedAgent.post('/api/auth/key').send({});
+
+    // ASSERT
+    expect(res.status).toBe(400);
+    expectApiError(res, 400);
+  });
 });
 
 describe('POST /api/auth/oidc', () => {

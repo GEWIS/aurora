@@ -22,7 +22,7 @@ describe('database module-load side effects', () => {
   });
 
   it('returns the same instance on repeated calls', async () => {
-    process.env.TYPEORM_CONNECTION = 'sqlite';
+    process.env.TYPEORM_CONNECTION = 'better-sqlite3';
     process.env.TYPEORM_DATABASE = ':memory:';
     const { getDataSource } = await import('./database');
 

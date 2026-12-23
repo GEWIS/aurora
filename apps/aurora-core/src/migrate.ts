@@ -19,7 +19,7 @@ export async function runPendingMigrations(
     logger.info('Skipping migrations (TYPEORM_SYNCHRONIZE=true)');
     return;
   }
-  if (dataSource.options.type === 'sqlite') {
+  if (dataSource.options.type === 'better-sqlite3') {
     logger.info('Skipping migrations (SQLite database)');
     return;
   }

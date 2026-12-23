@@ -1,4 +1,4 @@
-import { LessThanOrEqual, Repository } from 'typeorm';
+import { FindOptionsWhere, LessThanOrEqual, Repository } from 'typeorm';
 import AuditLogEntry from './entities/audit-log-entry';
 import { getDataSource } from '../../database';
 import EmitterStore from '../events/emitter-store';
@@ -90,8 +90,12 @@ export default class AuditService {
     take,
     skip,
   }: GetAuditLogEntryParams): Promise<PaginatedAuditLogEntryResponse> {
+    const where: FindOptionsWhere<AuditLogEntry> = {
+      ...(userId !== undefined ? { userId } : {}),
+      ...(action !== undefined ? { action } : {}),
+    };
     const records = await this.repo.find({
-      where: { userId, action },
+      where,
       order: { createdAt: order ?? 'DESC' },
       take,
       skip,
@@ -103,7 +107,7 @@ export default class AuditService {
         pagination: {
           take,
           skip: skip || 0,
-          count: await this.repo.count({ where: { userId, action } }),
+          count: await this.repo.count({ where }),
         },
       };
     }

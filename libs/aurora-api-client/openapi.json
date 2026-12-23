@@ -1121,7 +1121,12 @@
 						"type": "string"
 					},
 					"socketIds": {
-						"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
+							}
+						],
+						"nullable": true,
 						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
 					},
 					"scaleFactor": {
@@ -1180,7 +1185,12 @@
 						"type": "string"
 					},
 					"socketIds": {
-						"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
+							}
+						],
+						"nullable": true,
 						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
 					}
 				},
@@ -1274,7 +1284,12 @@
 						"type": "string"
 					},
 					"socketIds": {
-						"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
+							}
+						],
+						"nullable": true,
 						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
 					}
 				},
@@ -1358,19 +1373,23 @@
 					},
 					"coldWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"warmWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"amberChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"uvChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					}
 				},
 				"required": [
@@ -1505,19 +1524,23 @@
 					},
 					"coldWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"warmWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"amberChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"uvChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					}
 				},
 				"required": [
@@ -2105,7 +2128,8 @@
 					},
 					"stack": {
 						"type": "string"
-					}
+					},
+					"cause": {}
 				},
 				"required": [
 					"name",
@@ -2124,7 +2148,8 @@
 					},
 					"stack": {
 						"type": "string"
-					}
+					},
+					"cause": {}
 				},
 				"required": [
 					"name",
@@ -3070,19 +3095,23 @@
 					},
 					"coldWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"warmWhiteChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"amberChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					},
 					"uvChannel": {
 						"type": "number",
-						"format": "double"
+						"format": "double",
+						"nullable": true
 					}
 				},
 				"required": [
@@ -6603,7 +6632,8 @@
 			"LightsPredefinedEffectCreateParams": {
 				"properties": {
 					"name": {
-						"type": "string"
+						"type": "string",
+						"nullable": true
 					},
 					"buttonId": {
 						"type": "number",
@@ -6613,7 +6643,8 @@
 						"$ref": "#/components/schemas/LightsPredefinedEffectProperties"
 					},
 					"icon": {
-						"type": "string"
+						"type": "string",
+						"nullable": true
 					}
 				},
 				"required": [
@@ -6626,17 +6657,53 @@
 			"LightsPredefinedEffectUpdateParams": {
 				"properties": {
 					"name": {
-						"type": "string"
+						"type": "string",
+						"nullable": true
 					},
 					"buttonId": {
 						"type": "number",
 						"format": "double"
 					},
 					"properties": {
-						"$ref": "#/components/schemas/LightsPredefinedEffectProperties"
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/LightsButtonColors"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonEffectColor"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonEffectMovement"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonReset"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonSwitch"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonStrobe"
+							},
+							{
+								"$ref": "#/components/schemas/LightsButtonNull"
+							}
+						],
+						"discriminator": {
+							"propertyName": "type",
+							"mapping": {
+								"LightsButtonColors": "#/components/schemas/LightsButtonColors",
+								"LightsButtonEffectColor": "#/components/schemas/LightsButtonEffectColor",
+								"LightsButtonEffectMovement": "#/components/schemas/LightsButtonEffectMovement",
+								"LightsButtonReset": "#/components/schemas/LightsButtonReset",
+								"LightsButtonSwitch": "#/components/schemas/LightsButtonSwitch",
+								"LightsButtonStrobe": "#/components/schemas/LightsButtonStrobe",
+								"LightsButtonNull": "#/components/schemas/LightsButtonNull"
+							}
+						}
 					},
 					"icon": {
-						"type": "string"
+						"type": "string",
+						"nullable": true
 					}
 				},
 				"type": "object",
@@ -7088,6 +7155,7 @@
 					"stack": {
 						"type": "string"
 					},
+					"cause": {},
 					"statusCode": {
 						"type": "number",
 						"format": "double",
@@ -8014,7 +8082,8 @@
 									"items": {
 										"$ref": "#/components/schemas/TrackChangeEvent"
 									},
-									"type": "array"
+									"type": "array",
+									"nullable": true
 								}
 							}
 						}
@@ -12092,7 +12161,12 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/CountryMedalResponse"
+									"allOf": [
+										{
+											"$ref": "#/components/schemas/CountryMedalResponse"
+										}
+									],
+									"nullable": true
 								}
 							}
 						}

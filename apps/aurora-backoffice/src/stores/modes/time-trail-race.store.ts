@@ -221,8 +221,8 @@ export const useTimeTrailRaceStore = defineStore('time-trail-race', {
         this.handleRegisterPlayer.bind(this),
       );
       socketStore.backofficeSocket?.on('race-player-ready', this.handleReady.bind(this));
-      socketStore.backofficeSocket?.on('race-player-start', this.handleStart.bind(this));
-      socketStore.backofficeSocket?.on('race-player-finish', this.handleFinish.bind(this));
+      socketStore.backofficeSocket?.on('race-start', this.handleStart.bind(this));
+      socketStore.backofficeSocket?.on('race-finish', this.handleFinish.bind(this));
       socketStore.backofficeSocket?.on('race-scoreboard', this.handleRevealScore.bind(this));
     },
     /**
@@ -249,14 +249,8 @@ export const useTimeTrailRaceStore = defineStore('time-trail-race', {
         'race-player-ready',
         this.handleReady.bind(this),
       );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-start',
-        this.handleStart.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-finish',
-        this.handleFinish.bind(this),
-      );
+      socketStore.backofficeSocket?.removeListener('race-start', this.handleStart.bind(this));
+      socketStore.backofficeSocket?.removeListener('race-finish', this.handleFinish.bind(this));
       socketStore.backofficeSocket?.removeListener(
         'race-scoreboard',
         this.handleRevealScore.bind(this),

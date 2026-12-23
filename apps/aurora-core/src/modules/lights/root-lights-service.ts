@@ -317,8 +317,10 @@ export default class RootLightsService {
   ): MovingHeadWheelResponse {
     return {
       ...this.toMovingHeadResponse(m, firstChannel),
-      masterDimChannel: m.wheel.masterDimChannel,
-      shutterChannel: m.wheel.shutterChannel,
+      masterDimChannel: m.wheel.masterDimChannel + firstChannel - 1,
+      shutterChannel: m.wheel.shutterChannel
+        ? m.wheel.shutterChannel + firstChannel - 1
+        : undefined,
       wheelColorChannel: m.wheel.colorChannel + firstChannel - 1,
       wheelColorChannelValues: m.wheel.colorChannelValues.map((x) => ({
         color: x.name,

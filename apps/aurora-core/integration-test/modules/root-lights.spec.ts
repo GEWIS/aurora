@@ -479,6 +479,60 @@ describe('POST /api/lights/fixture/moving-head/wheel', () => {
     // ASSERT
     expectValidationError(res);
   });
+
+  it.each([
+    {
+      shutter: { shutterChannel: 9, shutterOptionValues: { open: 0, strobe: 120 } },
+      expected: 393,
+    },
+    { shutter: {}, expected: undefined },
+  ])(
+    'offsets wheel channels by the first channel in a group (shutter: $expected)',
+    async ({ shutter, expected }) => {
+      // ARRANGE
+      const controller = await testApp.authorizedAgent
+        .post('/api/lights/controller')
+        .send({ name: 'Test Controller ' + Date.now() });
+      const wheel = await testApp.authorizedAgent
+        .post('/api/lights/fixture/moving-head/wheel')
+        .send({
+          name: 'Test MH Wheel ' + Date.now(),
+          nrChannels: 10,
+          panChannel: 1,
+          tiltChannel: 3,
+          masterDimChannel: 8,
+          ...shutter,
+          colorWheelChannel: 6,
+          colorWheelChannelValues: [],
+          goboWheelChannel: 7,
+          goboWheelChannelValues: [],
+          goboRotateChannelValues: [],
+        });
+
+      // ACT
+      const res = await testApp.authorizedAgent
+        .post(`/api/lights/controller/${controller.body.id}/group`)
+        .send({
+          name: 'Test Group',
+          defaultHandler: '',
+          groupInMiddle: true,
+          gridSizeX: 1,
+          pars: [],
+          movingHeadRgbs: [],
+          movingHeadWheels: [{ fixtureId: wheel.body.id, firstChannel: 385, positionX: 0 }],
+        });
+
+      // ASSERT
+      expect(res.status).toBe(200);
+      const { fixture } = res.body.movingHeadWheels[0];
+      expect(fixture).toMatchObject({
+        panChannel: 385,
+        wheelColorChannel: 390,
+        masterDimChannel: 392,
+      });
+      expect(fixture.shutterChannel).toBe(expected);
+    },
+  );
 });
 
 describe('GET /api/lights/effects', () => {

@@ -28,11 +28,17 @@ import LightsWheelRotateChannelValue from './entities/lights-wheel-rotate-channe
 
 import LightsSwitchManager from './lights-switch-manager';
 import { WheelColor } from './color-definitions';
+import { TransportRouter } from '../transport';
 
 export interface LightsControllerResponse extends Pick<
   LightsController,
-  'id' | 'createdAt' | 'updatedAt' | 'name' | 'socketIds'
-> {}
+  'id' | 'createdAt' | 'updatedAt' | 'name'
+> {
+  /**
+   * Whether this subscriber currently has a connection to core
+   */
+  connected: boolean;
+}
 
 export interface ShutterChannelValuesResponse {
   open?: number;
@@ -378,7 +384,7 @@ export default class RootLightsService {
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
       name: c.name,
-      socketIds: c.socketIds,
+      connected: TransportRouter.getInstance().isConnected('lightsController', c.id),
     };
   }
 

@@ -43,7 +43,7 @@ describe('POST /api/audio', () => {
     const createdAudioMatcher = expect.objectContaining({
       id: expect.any(Number),
       name,
-      socketIds: null,
+      connected: false,
     });
 
     // ACT

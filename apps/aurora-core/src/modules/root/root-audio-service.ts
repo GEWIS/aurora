@@ -2,11 +2,14 @@ import { Repository } from 'typeorm';
 import { Audio } from './entities';
 import { getDataSource } from '../../database';
 import AuthService from '../auth/auth-service';
+import { TransportRouter } from '../transport';
 
-export interface AudioResponse extends Pick<
-  Audio,
-  'id' | 'createdAt' | 'updatedAt' | 'name' | 'socketIds'
-> {}
+export interface AudioResponse extends Pick<Audio, 'id' | 'createdAt' | 'updatedAt' | 'name'> {
+  /**
+   * Whether this subscriber currently has a connection to core
+   */
+  connected: boolean;
+}
 
 export interface AudioCreateParams extends Pick<Audio, 'name' | 'defaultHandler'> {}
 
@@ -23,7 +26,7 @@ export default class RootAudioService {
       createdAt: audio.createdAt,
       updatedAt: audio.updatedAt,
       name: audio.name,
-      socketIds: audio.socketIds,
+      connected: TransportRouter.getInstance().isConnected('audio', audio.id),
     };
   }
 

@@ -26,7 +26,6 @@ import { computed, type ComputedRef, ref } from 'vue';
 import type {
   AudioResponse,
   LightsControllerResponse,
-  PartialRecordSocketioNamespacesString,
   ScreenResponse,
 } from '@gewis/aurora-api-client';
 import type { Status } from '@/stores/status.store';
@@ -37,10 +36,7 @@ const props = defineProps<{
 }>();
 
 const showTooltip = ref(false);
-const connected: ComputedRef<boolean> = computed(() => {
-  const socketIds = props.subscriber.socketIds as PartialRecordSocketioNamespacesString;
-  return Object.entries(socketIds ?? {}).length > 0;
-});
+const connected: ComputedRef<boolean> = computed(() => props.subscriber.connected);
 
 const timeDrift: ComputedRef<number> = computed(() => {
   const { coreTimestamp, systemTimestamp } = props.status ?? {};

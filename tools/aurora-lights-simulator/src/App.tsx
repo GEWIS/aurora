@@ -25,7 +25,7 @@ export default function App() {
 
   const { groups, switches, error: dataError } = useControllerData(controllerId);
 
-  const packet = useDmxPacket(controllerId != null);
+  const { packet, status: dmxStatus } = useDmxPacket(controllerId != null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // `undefined` means auto-select by controller name; `null` means explicitly "None (unplaced strip)"
   const [layoutOverride, setLayoutOverride] = useState<string | null | undefined>(undefined);
@@ -75,10 +75,19 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-[#090c10] text-slate-200">
       <StatusHeader
         controllerName={resolvedControllerName}
+        dmxStatus={dmxStatus}
         layouts={ROOM_LAYOUTS}
         activeLayoutId={activeLayout?.id ?? null}
         onSelectLayout={setLayoutOverride}
       />
+
+      <div
+        role="note"
+        className="border-b border-red-800 bg-red-950 px-4 py-2 text-sm font-medium text-red-200"
+      >
+        This session replaces any lights proxy or other simulator connected as{' '}
+        {resolvedControllerName}. Only the newest connection receives updates.
+      </div>
 
       {dataError && (
         <div className="mx-4 mt-3 rounded-md border border-red-800 bg-red-950 px-3 py-2 text-sm text-red-200">

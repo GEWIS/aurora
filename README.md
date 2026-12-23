@@ -102,6 +102,8 @@ The monorepo includes a one-command Docker Compose setup that runs the core, bac
 pnpm dev
 ```
 
+If you ran this setup before and dependencies have changed since (for example, a new workspace package was added), run `docker compose down -v` once first. The cached `node_modules` volume is not updated automatically.
+
 This will:
 
 1. Start the **core** (`http://localhost:3000`) with a pre-seeded SQLite database (GEWIS data set)

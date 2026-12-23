@@ -9,6 +9,13 @@ export interface ControllerAuthState {
   loginWithKey: (key: string) => Promise<void>;
 }
 
+const UNREACHABLE_MESSAGE = 'Could not reach Aurora Core to authenticate.';
+
+/** The dev server proxy answers with a 5xx when Aurora Core itself is down. */
+function isCoreUnreachable(response: Response | undefined): boolean {
+  return !response || response.status >= 500;
+}
+
 function stripKeyFromUrl(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('key')) return;
@@ -46,7 +53,11 @@ export function useControllerAuth(): ControllerAuthState {
           const res = await authKey({ body: { key: urlKey } });
           if (cancelled) return;
           if (!res.response?.ok || !res.data) {
-            setError('Failed to authenticate with the provided API key.');
+            setError(
+              isCoreUnreachable(res.response)
+                ? UNREACHABLE_MESSAGE
+                : 'Failed to authenticate with the provided API key.',
+            );
             return;
           }
           const validationError = validateControllerUser(res.data);
@@ -58,9 +69,7 @@ export function useControllerAuth(): ControllerAuthState {
           setUser(res.data);
           setError(null);
         } catch {
-          if (!cancelled) {
-            setError('Could not reach Aurora Core to authenticate.');
-          }
+          if (!cancelled) setError(UNREACHABLE_MESSAGE);
         }
         return;
       }
@@ -76,9 +85,11 @@ export function useControllerAuth(): ControllerAuthState {
           }
           setUser(res.data);
           setError(null);
+        } else if (isCoreUnreachable(res.response)) {
+          setError(UNREACHABLE_MESSAGE);
         }
       } catch {
-        // Not signed in yet; fall through to the key input form.
+        if (!cancelled) setError(UNREACHABLE_MESSAGE);
       }
     }
 
@@ -104,7 +115,11 @@ export function useControllerAuth(): ControllerAuthState {
     try {
       const res = await authKey({ body: { key } });
       if (!res.response?.ok || !res.data) {
-        setError('Invalid API key or authentication rejected by Aurora Core.');
+        setError(
+          isCoreUnreachable(res.response)
+            ? UNREACHABLE_MESSAGE
+            : 'Invalid API key or authentication rejected by Aurora Core.',
+        );
         return;
       }
       const validationError = validateControllerUser(res.data);
@@ -115,7 +130,7 @@ export function useControllerAuth(): ControllerAuthState {
       stripKeyFromUrl();
       setUser(res.data);
     } catch {
-      setError('Could not reach Aurora Core to authenticate.');
+      setError(UNREACHABLE_MESSAGE);
     } finally {
       setSubmitting(false);
     }

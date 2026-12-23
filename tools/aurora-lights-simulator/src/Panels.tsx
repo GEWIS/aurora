@@ -1,4 +1,5 @@
 import type { LightsSwitchResponse } from '@gewis/aurora-api-client';
+import type { DmxStatus } from './dmx';
 import {
   decodeMovement,
   decodeRgbFixture,
@@ -12,9 +13,26 @@ import type { GroupFixture, RoomLayout, UnplacedFixture, UnplacedGroup } from '.
 const BADGE_BASE = 'rounded-full px-2.5 py-0.5 text-xs font-semibold';
 const BADGE_OK = `${BADGE_BASE} bg-emerald-950 text-emerald-200`;
 const BADGE_OFF = `${BADGE_BASE} bg-slate-800 text-slate-400`;
+const BADGE_WARN = `${BADGE_BASE} bg-amber-950 text-amber-200`;
+const BADGE_ERROR = `${BADGE_BASE} bg-red-950 text-red-200`;
+
+const DMX_STATUS_BADGES: Record<DmxStatus, { label: string; className: string }> = {
+  connecting: { label: 'Connecting…', className: BADGE_OFF },
+  waiting: {
+    label: 'Waiting for first packet: current output unknown until a light changes',
+    className: BADGE_WARN,
+  },
+  receiving: { label: 'Receiving DMX', className: BADGE_OK },
+  disconnected: { label: 'Disconnected from Aurora Core, retrying…', className: BADGE_ERROR },
+  rejected: {
+    label: 'Connection refused by Aurora Core, reload to sign in again',
+    className: BADGE_ERROR,
+  },
+};
 
 interface StatusHeaderProps {
   controllerName: string;
+  dmxStatus: DmxStatus;
   layouts: readonly RoomLayout[];
   activeLayoutId: string | null;
   onSelectLayout: (layoutId: string | null) => void;
@@ -22,10 +40,13 @@ interface StatusHeaderProps {
 
 export function StatusHeader({
   controllerName,
+  dmxStatus,
   layouts,
   activeLayoutId,
   onSelectLayout,
 }: StatusHeaderProps) {
+  const statusBadge = DMX_STATUS_BADGES[dmxStatus];
+
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-800 bg-[#111620] px-4 py-2.5">
       <h1 className="text-base font-bold text-slate-100">Aurora Lights Simulator</h1>
@@ -47,6 +68,9 @@ export function StatusHeader({
           <option value="">None (unplaced strip)</option>
         </select>
       </label>
+      <span role="status" className={statusBadge.className}>
+        {statusBadge.label}
+      </span>
     </header>
   );
 }
@@ -215,13 +239,15 @@ export function InspectorPanel({ selected, packet, onClose }: InspectorPanelProp
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           <dt className="text-slate-400">Color</dt>
           <dd className="flex items-center gap-2 text-slate-200">
-            <span
-              className={`inline-block h-3.5 w-3.5 rounded border border-slate-600${light.strobe ? ' animate-strobe' : ''}`}
-              style={{
-                backgroundColor: light.intensity > 0.001 ? cssColor : '#111620',
-                opacity: light.intensity > 0.001 ? 0.3 + light.intensity * 0.7 : 1,
-              }}
-            />
+            <span className={light.strobe ? 'animate-strobe' : undefined}>
+              <span
+                className="block h-3.5 w-3.5 rounded border border-slate-600"
+                style={{
+                  backgroundColor: light.intensity > 0.001 ? cssColor : '#111620',
+                  opacity: light.intensity > 0.001 ? 0.3 + light.intensity * 0.7 : 1,
+                }}
+              />
+            </span>
             <code className="font-mono">
               rgb({light.color[0]}, {light.color[1]}, {light.color[2]})
             </code>
@@ -350,26 +376,28 @@ export function UnplacedGroupsStrip({
                     onClick={() => onSelectFixture(item.key)}
                     title={`${item.groupName} — ${item.fixture.entry.fixture.name} (ch ${item.fixture.entry.firstChannel})`}
                   >
-                    <span
-                      className={`relative block h-7 w-7 rounded-md border border-slate-700${light.strobe ? ' animate-strobe' : ''}`}
-                      style={{
-                        backgroundColor: light.intensity > 0.001 ? cssColor : '#151b26',
-                        opacity: light.intensity > 0.001 ? 0.25 + light.intensity * 0.75 : 1,
-                        boxShadow:
-                          light.intensity > 0.05
-                            ? `0 0 ${Math.round(6 + light.intensity * 14)}px ${cssColor}`
-                            : 'none',
-                      }}
-                    >
-                      {movement && (
-                        <span
-                          className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm"
-                          style={{
-                            left: `${Math.round(movement.pan * 100)}%`,
-                            top: `${Math.round(movement.tilt * 100)}%`,
-                          }}
-                        />
-                      )}
+                    <span className={light.strobe ? 'animate-strobe' : undefined}>
+                      <span
+                        className="relative block h-7 w-7 rounded-md border border-slate-700"
+                        style={{
+                          backgroundColor: light.intensity > 0.001 ? cssColor : '#151b26',
+                          opacity: light.intensity > 0.001 ? 0.25 + light.intensity * 0.75 : 1,
+                          boxShadow:
+                            light.intensity > 0.05
+                              ? `0 0 ${Math.round(6 + light.intensity * 14)}px ${cssColor}`
+                              : 'none',
+                        }}
+                      >
+                        {movement && (
+                          <span
+                            className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm"
+                            style={{
+                              left: `${Math.round(movement.pan * 100)}%`,
+                              top: `${Math.round(movement.tilt * 100)}%`,
+                            }}
+                          />
+                        )}
+                      </span>
                     </span>
                     <span className="text-[11px] text-slate-400">
                       ch {item.fixture.entry.firstChannel}

@@ -211,6 +211,7 @@ export function RoomView({
             if (light.intensity <= 0.001) return null;
 
             const cssColor = rgbToCss(light.color);
+            // The strobe animation sets `opacity`, so it needs an element without its own opacity
             const blendClass = light.strobe
               ? 'mix-blend-screen animate-strobe'
               : 'mix-blend-screen';
@@ -219,15 +220,15 @@ export function RoomView({
               const radius = 0.45 + light.intensity * 0.85;
               const opacity = Math.min(1, light.intensity * 0.8);
               return (
-                <circle
-                  key={`glow-${item.key}`}
-                  className={blendClass}
-                  cx={item.position.x}
-                  cy={item.position.y}
-                  r={radius}
-                  fill={`url(#${gradientId})`}
-                  opacity={opacity}
-                />
+                <g key={`glow-${item.key}`} className={blendClass}>
+                  <circle
+                    cx={item.position.x}
+                    cy={item.position.y}
+                    r={radius}
+                    fill={`url(#${gradientId})`}
+                    opacity={opacity}
+                  />
+                </g>
               );
             }
 

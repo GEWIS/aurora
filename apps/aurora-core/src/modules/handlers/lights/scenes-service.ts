@@ -88,6 +88,11 @@ export interface GetLightsSceneOptions {
   favorite?: boolean;
 }
 
+const SCENE_RELATIONS = {
+  loadEagerRelations: false,
+  relations: { effects: { group: true } },
+};
+
 export default class ScenesService {
   private repository: Repository<LightsScene>;
 
@@ -221,12 +226,14 @@ export default class ScenesService {
 
   public async getScenes(options?: GetLightsSceneOptions): Promise<LightsScene[]> {
     return this.repository.find({
+      ...SCENE_RELATIONS,
       where: { favorite: options?.favorite },
     });
   }
 
   public async getSingleScene(id: number): Promise<LightsScene | null> {
     return this.repository.findOne({
+      ...SCENE_RELATIONS,
       where: { id },
     });
   }

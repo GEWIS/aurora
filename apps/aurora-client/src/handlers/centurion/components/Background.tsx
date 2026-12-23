@@ -6,6 +6,13 @@ import { imports, tweenMax } from '../scripts/imports';
 import { lavalampFragment, lavalampJavascript, lavalampVertex } from '../scripts/lavalamp';
 import { AuthContext } from '../../../contexts/AuthContext';
 
+declare global {
+  interface Window {
+    /** Defined by the lavalamp script */
+    destroyLavalamp: () => void;
+  }
+}
+
 interface Props {
   colors: CurrentColors;
   /** Progression in the mix, preferably a value in [0, 100] */
@@ -32,14 +39,10 @@ function Background({ colors, progression }: Props) {
   }, []);
 
   useEffect(() => {
-    let script: HTMLScriptElement | undefined;
-    // Run at most once per frame: overlapping runs each add their own set of metaballs
-    const frame = requestAnimationFrame(() => {
-      script = runScript(lavalampJavascript(start, end, progression, scaleFactor));
-    });
+    const script = runScript(lavalampJavascript(start, end, progression, scaleFactor));
     return () => {
-      cancelAnimationFrame(frame);
-      script?.remove();
+      window.destroyLavalamp();
+      script.remove();
     };
   }, [start, end, progression, scaleFactor]);
 

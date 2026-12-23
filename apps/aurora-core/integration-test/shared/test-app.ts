@@ -69,7 +69,7 @@ export class TestEnvironment {
 
         const httpServer = createServer(this.app);
         const io = new SocketIoServer(httpServer);
-        const factory = new HandlerFactory(io, emitterStore.musicEmitter);
+        const factory = new HandlerFactory(io, emitterStore);
         HandlerManager.getInstance(io, emitterStore, {
           audio: factory.createAudioHandlers(),
           lights: factory.createLightHandlers(),

@@ -1,6 +1,6 @@
 import BaseLightsHandler from '../lights/base-lights-handler';
 import { Server } from 'socket.io';
-import { MusicEmitter } from '../events';
+import { EmitterStore } from '../events';
 import { RandomEffectsHandler } from './lights';
 import SetEffectsHandler from './lights/set-effects-handler';
 import DevelopEffectsHandler from './lights/develop-effects-handler';
@@ -32,7 +32,7 @@ export default class HandlerFactory {
 
   constructor(
     private io: Server,
-    private musicEmitter: MusicEmitter,
+    private emitterStore: EmitterStore,
   ) {
     this.ffm = FeatureFlagManager.getInstance();
   }
@@ -55,21 +55,29 @@ export default class HandlerFactory {
     const audioHandlers: (BaseAudioHandler | null)[] = [
       this.createHandler(
         SimpleAudioHandler,
-        () => new SimpleAudioHandler(this.io.of(SocketioNamespaces.AUDIO), this.musicEmitter),
+        () =>
+          new SimpleAudioHandler(
+            this.io.of(SocketioNamespaces.AUDIO),
+            this.emitterStore.musicEmitter,
+          ),
       ),
     ];
     return audioHandlers.filter((h) => h != null);
   }
 
   public createLightHandlers(): BaseLightsHandler[] {
+    const { musicEmitter } = this.emitterStore;
     // Create all light handlers
     const lightsHandlers: (BaseLightsHandler | null)[] = [
-      this.createHandler(RandomEffectsHandler, () => new RandomEffectsHandler()),
-      this.createHandler(SetEffectsHandler, () => new SetEffectsHandler()),
-      this.createHandler(DevelopEffectsHandler, () => new DevelopEffectsHandler()),
-      this.createHandler(ScenesHandler, () => new ScenesHandler()),
-      this.createHandler(EffectSequenceHandler, () => new EffectSequenceHandler(this.musicEmitter)),
-      this.createHandler(TimeTrailRaceLightsHandler, () => new TimeTrailRaceLightsHandler()),
+      this.createHandler(RandomEffectsHandler, () => new RandomEffectsHandler(musicEmitter)),
+      this.createHandler(SetEffectsHandler, () => new SetEffectsHandler(musicEmitter)),
+      this.createHandler(DevelopEffectsHandler, () => new DevelopEffectsHandler(musicEmitter)),
+      this.createHandler(ScenesHandler, () => new ScenesHandler(musicEmitter)),
+      this.createHandler(EffectSequenceHandler, () => new EffectSequenceHandler(musicEmitter)),
+      this.createHandler(
+        TimeTrailRaceLightsHandler,
+        () => new TimeTrailRaceLightsHandler(musicEmitter),
+      ),
     ];
     return lightsHandlers.filter((h) => h != null);
   }
@@ -79,18 +87,33 @@ export default class HandlerFactory {
     const screenHandlers: (BaseScreenHandler | null)[] = [
       this.createHandler(
         CurrentlyPlayingTrackHandler,
-        () => new CurrentlyPlayingTrackHandler(socket),
+        () => new CurrentlyPlayingTrackHandler(socket, this.emitterStore),
       ),
-      this.createHandler(CenturionScreenHandler, () => new CenturionScreenHandler(socket)),
-      this.createHandler(CarouselPosterHandler, () => new CarouselPosterHandler(socket)),
-      this.createHandler(StageEffectsHandler, () => new StageEffectsHandler(socket)),
-      this.createHandler(StaticPosterHandler, () => new StaticPosterHandler(socket)),
-      this.createHandler(TimeTrailRaceScreenHandler, () => new TimeTrailRaceScreenHandler(socket)),
+      this.createHandler(
+        CenturionScreenHandler,
+        () => new CenturionScreenHandler(socket, this.emitterStore),
+      ),
+      this.createHandler(
+        CarouselPosterHandler,
+        () => new CarouselPosterHandler(socket, this.emitterStore),
+      ),
+      this.createHandler(
+        StageEffectsHandler,
+        () => new StageEffectsHandler(socket, this.emitterStore),
+      ),
+      this.createHandler(
+        StaticPosterHandler,
+        () => new StaticPosterHandler(socket, this.emitterStore),
+      ),
+      this.createHandler(
+        TimeTrailRaceScreenHandler,
+        () => new TimeTrailRaceScreenHandler(socket, this.emitterStore),
+      ),
       this.createHandler(
         RoomResponsibleLegacyHandler,
-        () => new RoomResponsibleLegacyHandler(socket),
+        () => new RoomResponsibleLegacyHandler(socket, this.emitterStore),
       ),
-      this.createHandler(InfoScreenHandler, () => new InfoScreenHandler(socket)),
+      this.createHandler(InfoScreenHandler, () => new InfoScreenHandler(socket, this.emitterStore)),
     ];
     return screenHandlers.filter((h) => h != null);
   }

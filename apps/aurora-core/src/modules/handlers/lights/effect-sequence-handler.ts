@@ -38,6 +38,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
 
   constructor(musicEmitter: MusicEmitter) {
     super();
+    musicEmitter.on('beat', this.beat.bind(this));
     musicEmitter.on('stop', this.stopAudio.bind(this));
   }
 
@@ -160,7 +161,9 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
   }
 
   /**
-   * Handle a change of the currently playing track
+   * Handle a change of the currently playing track.
+   * Not subscribed to the `change_track` event, because startEffect() cannot start effects yet:
+   * it passes the already parsed effectProps to databaseEffectToObject(), which parses them again.
    * @param event
    */
   changeTrack([event]: TrackChangeEvent[]): void {

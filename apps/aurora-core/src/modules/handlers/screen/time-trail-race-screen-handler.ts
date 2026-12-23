@@ -11,10 +11,6 @@ import {
 
 @FeatureEnabled('TimeTrailRace')
 export default class TimeTrailRaceScreenHandler extends BaseScreenHandler {
-  changeTrack(): void {}
-
-  beat(): void {}
-
   initialized(params: RaceInitializedEvent): void {
     this.sendEvent('race-initialized', params);
   }

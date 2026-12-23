@@ -7,8 +7,6 @@ import BaseHandler from './base-handler';
 import { getDataSource } from '../../database';
 import { Audio, Screen } from './entities';
 import { LightsGroup } from '../lights/entities';
-import { BeatEvent, TrackChangeEvent } from '../events/music-emitter-events';
-import { ShowOrdersEvent } from '../events/order-emitter';
 import { SocketioNamespaces } from '../../socketio-namespaces';
 import logger from '../../logger';
 import EmitterStore from '../events/emitter-store';
@@ -21,7 +19,7 @@ export interface HandlerSet {
 
 /**
  * Main broker for managing handlers. This object registers entities to their
- * corresponding handlers and transmits events towards all known handlers.
+ * corresponding handlers. Handlers subscribe to the events they need by themselves.
  * Primarily used by HTTP controllers to attach entities to handlers.
  * Therefore, required to be a singleton class, because TSOA controllers are
  * otherwise unable to get an instance of this object.
@@ -73,10 +71,6 @@ export default class HandlerManager {
     private emitterStore: EmitterStore,
     handlers: HandlerSet,
   ) {
-    this.emitterStore.musicEmitter.on('beat', this.beat.bind(this));
-    this.emitterStore.musicEmitter.on('change_track', this.changeTrack.bind(this));
-    this.emitterStore.orderEmitter.on('orders', this.showOrders.bind(this));
-
     this._handlers.set(Audio, handlers.audio);
     this._handlers.set(LightsGroup, handlers.lights);
     this._handlers.set(Screen, handlers.screen);
@@ -152,39 +146,6 @@ export default class HandlerManager {
     );
 
     return true;
-  }
-
-  /**
-   * Transmit a beat to all handlers. They can decide what to do with it
-   * @param event
-   */
-  public beat(event: BeatEvent) {
-    this.getHandlers().forEach((h) => {
-      if (h.beat) h.beat(event);
-    });
-  }
-
-  /**
-   * Transmit a track change to all screen handlers,
-   * as are the only ones who can do something with it
-   * @param event
-   */
-  public changeTrack(event: TrackChangeEvent[]) {
-    const handlers = this.getHandlers();
-    handlers.forEach((h) => {
-      if (h instanceof BaseScreenHandler && h.changeTrack) h.changeTrack(event);
-    });
-  }
-
-  /**
-   * Transmit an order change to all screen handlers
-   * (like changeTrack())
-   */
-  public showOrders(event: ShowOrdersEvent) {
-    const handlers = this.getHandlers();
-    handlers.forEach((h) => {
-      if (h instanceof BaseScreenHandler && h.showOrders) h.showOrders(event);
-    });
   }
 
   /**

@@ -1,7 +1,7 @@
 import BaseScreenHandler from '../../../root/base-screen-handler';
 import { Namespace } from 'socket.io';
 import { FeatureEnabled } from '../../../server-settings';
-import { TrackChangeEvent } from '../../../events/music-emitter-events';
+import { EmitterStore } from '../../../events';
 import BorrelModeManager from '../../../borrel-mode/borrel-mode-manager';
 import PosterService from './local/poster-service';
 
@@ -9,8 +9,9 @@ import PosterService from './local/poster-service';
 export default class CarouselPosterHandler extends BaseScreenHandler {
   public posterService: PosterService;
 
-  constructor(socket: Namespace) {
-    super(socket);
+  constructor(socket: Namespace, emitterStore: EmitterStore) {
+    super(socket, emitterStore);
+    this.forwardEvent(emitterStore.musicEmitter, 'change_track');
 
     // Borrel posters enter or leave the rotation, so screens should reload right away
     BorrelModeManager.getInstance().onChange(() => this.forceUpdate());
@@ -19,12 +20,5 @@ export default class CarouselPosterHandler extends BaseScreenHandler {
 
   forceUpdate(): void {
     this.sendEvent('update_posters');
-  }
-
-  // Do nothing
-  beat(): void {}
-
-  changeTrack(event: TrackChangeEvent[]): void {
-    this.sendEvent('change_track', event);
   }
 }

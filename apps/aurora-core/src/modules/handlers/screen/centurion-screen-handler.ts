@@ -1,17 +1,16 @@
+import { Namespace } from 'socket.io';
 import BaseScreenHandler from '../../root/base-screen-handler';
-import { BeatEvent, TrackChangeEvent } from '../../events/music-emitter-events';
+import { EmitterStore } from '../../events';
 import { RgbColor } from '../../lights/color-definitions';
 import MixTape from '../../lights/mix-tape';
 import { FeatureEnabled } from '../../server-settings';
 
 @FeatureEnabled('Centurion')
 export default class CenturionScreenHandler extends BaseScreenHandler {
-  beat(event: BeatEvent): void {
-    this.sendEvent('beat', event);
-  }
-
-  changeTrack(event: TrackChangeEvent[]): void {
-    this.sendEvent('change_track', event);
+  constructor(socket: Namespace, emitterStore: EmitterStore) {
+    super(socket, emitterStore);
+    this.forwardEvent(emitterStore.musicEmitter, 'beat');
+    this.forwardEvent(emitterStore.musicEmitter, 'change_track');
   }
 
   changeColors(colors: RgbColor[]): void {

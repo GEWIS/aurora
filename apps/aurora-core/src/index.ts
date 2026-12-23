@@ -72,7 +72,7 @@ async function createApp(): Promise<void> {
   BeatManager.getInstance().init(emitterStore.beatEmitter);
 
   const lightsSwitchManager = LightsSwitchManager.getInstance();
-  const handlerFactory = new HandlerFactory(io, emitterStore.musicEmitter);
+  const handlerFactory = new HandlerFactory(io, emitterStore);
   const handlerManager = HandlerManager.getInstance(io, emitterStore, {
     audio: handlerFactory.createAudioHandlers(),
     lights: handlerFactory.createLightHandlers(),

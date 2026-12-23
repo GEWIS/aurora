@@ -1,12 +1,11 @@
+import { Namespace } from 'socket.io';
 import BaseScreenHandler from '../../root/base-screen-handler';
-import { BeatEvent, TrackChangeEvent } from '../../events/music-emitter-events';
+import { EmitterStore } from '../../events';
 
 export default class CurrentlyPlayingTrackHandler extends BaseScreenHandler {
-  beat(event: BeatEvent): void {
-    this.sendEvent('beat', event);
-  }
-
-  changeTrack(event: TrackChangeEvent[]): void {
-    this.sendEvent('change_track', event);
+  constructor(socket: Namespace, emitterStore: EmitterStore) {
+    super(socket, emitterStore);
+    this.forwardEvent(emitterStore.musicEmitter, 'beat');
+    this.forwardEvent(emitterStore.musicEmitter, 'change_track');
   }
 }

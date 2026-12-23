@@ -1,5 +1,5 @@
 import BaseLightsHandler from '../../lights/base-lights-handler';
-import { BeatEvent } from '../../events/music-emitter-events';
+import { MusicEmitter } from '../../events';
 import { LightsGroup } from '../../lights/entities';
 import SetEffectsHandler from './set-effects-handler';
 import RandomEffectsHandler from './random-effects-handler';
@@ -7,9 +7,16 @@ import { StaticColor } from '../../lights/effects/color';
 import { RgbColor } from '../../lights/color-definitions';
 
 export default class TimeTrailRaceLightsHandler extends BaseLightsHandler {
-  private setEffectsHandler = new SetEffectsHandler();
+  private setEffectsHandler: SetEffectsHandler;
 
-  private randomEffectsHandler = new RandomEffectsHandler();
+  private randomEffectsHandler: RandomEffectsHandler;
+
+  constructor(musicEmitter: MusicEmitter) {
+    super();
+    // These handlers receive beats by themselves
+    this.setEffectsHandler = new SetEffectsHandler(musicEmitter);
+    this.randomEffectsHandler = new RandomEffectsHandler(musicEmitter);
+  }
 
   /**
    * Party mode, handled by RandomEffectsHandler
@@ -41,11 +48,6 @@ export default class TimeTrailRaceLightsHandler extends BaseLightsHandler {
       if (e.movingHeadWheels.length > 0 || e.movingHeadRgbs.length > 0) return;
       this.setEffectsHandler.setColorEffect(e, [effect]);
     });
-  }
-
-  beat(event: BeatEvent): void {
-    this.setEffectsHandler.beat(event);
-    this.randomEffectsHandler.beat(event);
   }
 
   tick(): LightsGroup[] {

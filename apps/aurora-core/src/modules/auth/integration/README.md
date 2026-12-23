@@ -8,7 +8,8 @@ theoretically possible, integrations are not designed to request data from Auror
 ## Authentication
 
 Just like subscribers, `IntegrationUsers` can start a session with Aurora using an API key. You receive a cookie from
-the core, which you can use in all following communication. You can also use the cookie to connect to SocketIO.
+the core, which you can use in all following communication. You can also use the cookie to connect to the
+[WebSocket](../../../../../../libs/aurora-wire/README.md).
 
 However, to ease the integration process, `IntegrationUsers` are also able to authenticate themselves by using HTTP
 headers. Simply put the API key in the `x-api-key` header of every request to authenticate that single HTTP

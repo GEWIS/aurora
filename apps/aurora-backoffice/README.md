@@ -1,6 +1,6 @@
 # Aurora Backoffice
 
-This is the **management interface** of the Aurora suite — the web UI used to control DMX lighting, narrowcasting screens, and music playback. The backoffice sends commands to the core over HTTP and receives real-time state updates over SocketIO.
+This is the **management interface** of the Aurora suite — the web UI used to control DMX lighting, narrowcasting screens, and music playback. The backoffice sends commands to the core over HTTP and receives real-time state updates over a WebSocket.
 See the root [README](../README.md) for the full architecture overview and list of all Aurora repositories.
 
 ## Prerequisites

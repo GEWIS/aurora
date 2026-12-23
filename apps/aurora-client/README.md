@@ -1,7 +1,7 @@
 # Aurora Client
 
 This is the **narrowcasting client** of the Aurora suite — the subscriber used by _Screen_ entities.
-After authenticating over HTTP, the client connects to the core using SocketIO to
+After authenticating over HTTP, the client connects to the core using a WebSocket to
 listen for incoming commands and render posters, stage effects, and other content.
 See the root [README](../README.md) for the full architecture overview and list of all Aurora repositories.
 

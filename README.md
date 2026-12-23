@@ -21,12 +21,12 @@
 
 Aurora is the software suite that integrates and synchronizes DMX lighting, narrowcasting screens, and currently playing music — developed by and for [Study Association GEWIS](https://gewis.nl).
 
-The system is built around a **publish-subscribe architecture**. The **core** serves as the central hub: it receives commands and state changes, and pushes them in real time to all connected subscribers over SocketIO WebSockets. End users control Aurora through the **backoffice** web interface, which communicates with the core over HTTP.
+The system is built around a **publish-subscribe architecture**. The **core** serves as the central hub: it receives commands and state changes, and pushes them in real time to all connected subscribers over WebSockets. End users control Aurora through the **backoffice** web interface, which communicates with the core over HTTP.
 
 ## Architecture
 
 ```
-┌─────────────┐  HTTP   ┌──────────────┐  SocketIO    ┌─────────────────────┐
+┌─────────────┐  HTTP   ┌──────────────┐  WebSocket   ┌─────────────────────┐
 │  Backoffice │ ──────▶ │              │ ──────────▶  │ Narrowcasting Screen│
 │  (web UI)   │         │  Aurora Core │              └─────────────────────┘
 └─────────────┘         │              │  SocketIO    ┌─────────────────────┐
@@ -44,19 +44,21 @@ The system is built around a **publish-subscribe architecture**. The **core** se
                         └────────────────┘
 ```
 
-All subscribers authenticate with an API key, then maintain a persistent SocketIO connection to receive real-time commands. Subscribers may additionally fetch data from the core over HTTP as needed.
+All subscribers authenticate with an API key, then maintain a persistent connection to receive real-time commands. Subscribers may additionally fetch data from the core over HTTP as needed.
+
+The narrowcasting client and the backoffice use the [Aurora wire protocol](libs/aurora-wire/README.md) over a plain WebSocket, and so should any new subscriber. The core still accepts SocketIO connections for the audio player, the DMX lights proxy and the lights simulator, until these have moved to the WebSocket as well.
 
 ## Repositories
 
-| Repository                                                                  | Role                                                                                       | Tech                         |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------- |
-| `aurora-core` (this repo)                                                   | Central publisher — receives commands and pushes state to all subscribers                  | TypeScript, NodeJS, SocketIO |
-| `aurora-backoffice` (this repo)                                             | Web management UI for humans to control Aurora                                             | TypeScript, Vue, OpenVue     |
-| `aurora-client` (this repo)                                                 | Narrowcasting screen client — displays posters and information on screens                  | TypeScript, NodeJS, SocketIO |
-| [aurora-audio-player](https://github.com/GEWIS/aurora-audio-player)         | Audio subscriber — plays music as commanded by the core                                    | TypeScript, NodeJS           |
-| [aurora-lights-proxy](https://github.com/GEWIS/aurora-lights-proxy)         | DMX controller bridge — forwards DMX packets from core to ArtNet hardware                  | Python, Art-Net              |
-| [aurora-lights-simulator](https://github.com/GEWIS/aurora-lights-simulator) | Lights effect development tool — simulate DMX output without physical hardware             | TypeScript, NodeJS           |
-| [aurora-beat-detector](https://github.com/GEWIS/aurora-beat-detector)       | Real-time beat detection — sends beat events to core so lights sync to music automatically | TypeScript, NodeJS           |
+| Repository                                                                  | Role                                                                                       | Tech                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------ |
+| `aurora-core` (this repo)                                                   | Central publisher — receives commands and pushes state to all subscribers                  | TypeScript, NodeJS       |
+| `aurora-backoffice` (this repo)                                             | Web management UI for humans to control Aurora                                             | TypeScript, Vue, OpenVue |
+| `aurora-client` (this repo)                                                 | Narrowcasting screen client — displays posters and information on screens                  | TypeScript, React        |
+| [aurora-audio-player](https://github.com/GEWIS/aurora-audio-player)         | Audio subscriber — plays music as commanded by the core                                    | TypeScript, NodeJS       |
+| [aurora-lights-proxy](https://github.com/GEWIS/aurora-lights-proxy)         | DMX controller bridge — forwards DMX packets from core to ArtNet hardware                  | Python, Art-Net          |
+| [aurora-lights-simulator](https://github.com/GEWIS/aurora-lights-simulator) | Lights effect development tool — simulate DMX output without physical hardware             | TypeScript, NodeJS       |
+| [aurora-beat-detector](https://github.com/GEWIS/aurora-beat-detector)       | Real-time beat detection — sends beat events to core so lights sync to music automatically | TypeScript, NodeJS       |
 
 ## Prerequisites
 

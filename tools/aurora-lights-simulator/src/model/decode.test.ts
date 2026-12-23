@@ -17,7 +17,7 @@ import {
 } from './decode';
 import { beamSpot, DEFAULT_BEAM_OPTIONS, fixturePosition } from './geometry';
 import { placeGroups } from './layout';
-import { GEWIS_LAYOUT, HUBBLE_LAYOUT, resolveDefaultLayout } from './layouts';
+import { GEWIS_LAYOUT } from './layouts/gewis';
 
 function makePacket(entries: Record<number, number>): number[] {
   const packet = new Array<number>(512).fill(0);
@@ -323,34 +323,6 @@ describe('geometry & layout', () => {
     expect(result.placed[0].fixtures.map((f) => f.position)).toEqual(
       GEWIS_LAYOUT.groups.Lounge.positions,
     );
-  });
-
-  it('auto-selects layout by controller name and falls back to unplaced strip when unknown', () => {
-    expect(resolveDefaultLayout('GEWIS-BAR')).toBe(GEWIS_LAYOUT);
-    expect(resolveDefaultLayout('hubble-bar')).toBe(HUBBLE_LAYOUT);
-    expect(resolveDefaultLayout('OTHER-ASSOC')).toBeNull();
-
-    const unknownResult = placeGroups(null, [
-      {
-        id: 1,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        name: 'Any Group',
-        controller: {
-          id: 2,
-          createdAt: '2026-01-01T00:00:00.000Z',
-          updatedAt: '2026-01-01T00:00:00.000Z',
-          name: 'OTHER-ASSOC',
-        },
-        gridSizeX: 1,
-        gridSizeY: 0,
-        pars: [],
-        movingHeadRgbs: [],
-        movingHeadWheels: [],
-      },
-    ]);
-    expect(unknownResult.placed).toEqual([]);
-    expect(unknownResult.unplaced.map((g) => g.group.name)).toEqual(['Any Group']);
   });
 
   it('projects straight down at tilt=0.5 and clamps reach near/above horizontal', () => {

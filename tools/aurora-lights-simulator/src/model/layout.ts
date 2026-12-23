@@ -30,10 +30,7 @@ export type RoomFeature =
     };
 
 export interface RoomLayout {
-  id: string;
   name: string;
-  /** Controller names this layout auto-matches (case-insensitive). */
-  controllers?: string[];
   /** Room canvas dimensions in metres. */
   size: { width: number; depth: number };
   /** Room walls polygon in metres. */
@@ -103,10 +100,10 @@ function collectGroupFixtures(group: LightsGroupResponse): UnplacedFixture[] {
 
 /**
  * Partition lights groups into placed (matching `layout.groups`) and unplaced
- * so renamed or newly added groups — or controllers without a layout — remain visible.
+ * so renamed or newly added groups remain visible.
  */
 export function placeGroups(
-  layout: RoomLayout | null,
+  layout: RoomLayout,
   groups: readonly LightsGroupResponse[],
 ): RoomPlacementResult {
   const placed: PlacedGroup[] = [];
@@ -114,8 +111,9 @@ export function placeGroups(
 
   for (const group of groups) {
     const fixtures = collectGroupFixtures(group);
-    const placement =
-      layout && Object.hasOwn(layout.groups, group.name) ? layout.groups[group.name] : undefined;
+    const placement = Object.hasOwn(layout.groups, group.name)
+      ? layout.groups[group.name]
+      : undefined;
 
     if (!placement) {
       unplaced.push({ group, fixtures });

@@ -4,7 +4,7 @@ import { KeyLoginForm, useControllerAuth } from './auth';
 import { useControllerData } from './data';
 import { useDmxPacket } from './dmx';
 import { placeGroups, type UnplacedFixture } from './model/layout';
-import { getLayoutById, resolveDefaultLayout, ROOM_LAYOUTS } from './model/layouts';
+import { GEWIS_LAYOUT } from './model/layouts/gewis';
 import { InspectorPanel, StatusHeader, SwitchesPanel, UnplacedGroupsStrip } from './Panels';
 import { RoomView } from './RoomView';
 import './index.css';
@@ -27,19 +27,8 @@ export default function App() {
 
   const { packet, status: dmxStatus } = useDmxPacket(controllerId != null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  // `undefined` means auto-select by controller name; `null` means explicitly "None (unplaced strip)"
-  const [layoutOverride, setLayoutOverride] = useState<string | null | undefined>(undefined);
 
-  const controllerName = groups[0]?.controller.name ?? user?.name ?? null;
-
-  const activeLayout = useMemo(() => {
-    if (layoutOverride !== undefined) {
-      return getLayoutById(layoutOverride);
-    }
-    return resolveDefaultLayout(controllerName);
-  }, [layoutOverride, controllerName]);
-
-  const placement = useMemo(() => placeGroups(activeLayout, groups), [activeLayout, groups]);
+  const placement = useMemo(() => placeGroups(GEWIS_LAYOUT, groups), [groups]);
 
   const fixtureByKey = useMemo(() => {
     const map = new Map<string, UnplacedFixture>();
@@ -69,25 +58,12 @@ export default function App() {
     return <KeyLoginForm submitting={submitting} error={authError} onSubmit={loginWithKey} />;
   }
 
-  const resolvedControllerName = controllerName ?? user.name;
-
   return (
     <div className="flex min-h-screen flex-col bg-[#090c10] text-slate-200">
       <StatusHeader
-        controllerName={resolvedControllerName}
+        controllerName={groups[0]?.controller.name ?? user.name}
         dmxStatus={dmxStatus}
-        layouts={ROOM_LAYOUTS}
-        activeLayoutId={activeLayout?.id ?? null}
-        onSelectLayout={setLayoutOverride}
       />
-
-      <div
-        role="note"
-        className="border-b border-red-800 bg-red-950 px-4 py-2 text-sm font-medium text-red-200"
-      >
-        This session replaces any lights proxy or other simulator connected as{' '}
-        {resolvedControllerName}. Only the newest connection receives updates.
-      </div>
 
       {dataError && (
         <div className="mx-4 mt-3 rounded-md border border-red-800 bg-red-950 px-3 py-2 text-sm text-red-200">
@@ -97,15 +73,13 @@ export default function App() {
 
       <main className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
-          {activeLayout && (
-            <RoomView
-              layout={activeLayout}
-              placedGroups={placement.placed}
-              packet={packet}
-              selectedKey={selectedKey}
-              onSelectFixture={setSelectedKey}
-            />
-          )}
+          <RoomView
+            layout={GEWIS_LAYOUT}
+            placedGroups={placement.placed}
+            packet={packet}
+            selectedKey={selectedKey}
+            onSelectFixture={setSelectedKey}
+          />
           <UnplacedGroupsStrip
             unplacedGroups={placement.unplaced}
             packet={packet}

@@ -28,6 +28,6 @@ pnpm --filter @gewis/aurora-lights-simulator run dev
 
 Then visit `http://127.0.0.1:8082/?key=CONTROLLER_API_KEY` (or paste the controller API key in the login form).
 
-## Room layouts
+## Room layout
 
-Built-in layouts live in `src/model/layouts/` (e.g. `gewis.ts`, `hubble.ts`) and are registered in `src/model/layouts/index.ts`. The simulator auto-selects a layout by controller name and falls back to an unplaced-groups strip for unknown controllers or unmapped groups.
+The GEWIS room and its fixture positions are defined in `src/model/layouts/gewis.ts`. Lights groups are matched by name; groups missing from the layout are listed below the room.

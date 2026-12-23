@@ -8,7 +8,7 @@ import {
   readChannel,
   rgbToCss,
 } from './model/decode';
-import type { GroupFixture, RoomLayout, UnplacedFixture, UnplacedGroup } from './model/layout';
+import type { GroupFixture, UnplacedFixture, UnplacedGroup } from './model/layout';
 
 const BADGE_BASE = 'rounded-full px-2.5 py-0.5 text-xs font-semibold';
 const BADGE_OK = `${BADGE_BASE} bg-emerald-950 text-emerald-200`;
@@ -33,18 +33,9 @@ const DMX_STATUS_BADGES: Record<DmxStatus, { label: string; className: string }>
 interface StatusHeaderProps {
   controllerName: string;
   dmxStatus: DmxStatus;
-  layouts: readonly RoomLayout[];
-  activeLayoutId: string | null;
-  onSelectLayout: (layoutId: string | null) => void;
 }
 
-export function StatusHeader({
-  controllerName,
-  dmxStatus,
-  layouts,
-  activeLayoutId,
-  onSelectLayout,
-}: StatusHeaderProps) {
+export function StatusHeader({ controllerName, dmxStatus }: StatusHeaderProps) {
   const statusBadge = DMX_STATUS_BADGES[dmxStatus];
 
   return (
@@ -53,21 +44,6 @@ export function StatusHeader({
       <span className="text-sm text-slate-400">
         Controller: <strong className="text-slate-100">{controllerName}</strong>
       </span>
-      <label className="flex items-center gap-1.5 text-sm text-slate-400">
-        <span>Layout:</span>
-        <select
-          value={activeLayoutId ?? ''}
-          onChange={(e) => onSelectLayout(e.target.value || null)}
-          className="rounded-md border border-slate-700 bg-[#0b0e14] px-2 py-1 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
-        >
-          {layouts.map((layout) => (
-            <option key={layout.id} value={layout.id}>
-              {layout.name}
-            </option>
-          ))}
-          <option value="">None (unplaced strip)</option>
-        </select>
-      </label>
       <span role="status" className={statusBadge.className}>
         {statusBadge.label}
       </span>

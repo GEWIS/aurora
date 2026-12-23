@@ -5,9 +5,7 @@ import type { RoomLayout } from '../layout';
  * (6200 mm structural grid between D', D, and C').
  */
 export const GEWIS_LAYOUT: RoomLayout = {
-  id: 'gewis',
   name: 'GEWIS (03.09.01)',
-  controllers: ['GEWIS-BAR'],
   size: { width: 22.4, depth: 11.5 },
   outline: [
     { x: 2.4, y: 0.8 },

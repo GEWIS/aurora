@@ -58,17 +58,6 @@ export default class StaticColor extends LightsEffect<StaticColorProps> {
     super(lightsGroup);
     this.props = props;
 
-    this.lightsGroup.fixtures.forEach((f) => {
-      f.fixture.setColor(this.props.color);
-      if (!this.props.beatToggle) {
-        f.fixture.setBrightness(this.props.relativeBrightness ?? 1);
-      }
-    });
-    this.lightsGroup.movingHeadWheels.forEach((f) => {
-      f.fixture.setGobo(this.props.gobo);
-      f.fixture.setGoboRotate(this.props.goboRotate);
-    });
-
     this.beat();
   }
 
@@ -104,6 +93,8 @@ export default class StaticColor extends LightsEffect<StaticColorProps> {
     this.lightsGroup.fixtures
       .sort((f1, f2) => f1.firstChannel - f2.firstChannel)
       .forEach((f, i) => {
+        // Set the color every tick, because another effect on this group could have reset it
+        f.fixture.setColor(this.props.color);
         // If beatToggle is disabled, or if it is enabled and the fixture should be turned on
         if (!this.props.beatToggle || i % 2 === this.ping) {
           f.fixture.setBrightness(progression * (this.props.relativeBrightness ?? 1));
@@ -111,6 +102,10 @@ export default class StaticColor extends LightsEffect<StaticColorProps> {
           f.fixture.setBrightness(0);
         }
       });
+    this.lightsGroup.movingHeadWheels.forEach((f) => {
+      f.fixture.setGobo(this.props.gobo);
+      f.fixture.setGoboRotate(this.props.goboRotate);
+    });
 
     return this.lightsGroup;
   }

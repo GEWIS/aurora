@@ -1,56 +1,58 @@
-import { io, Socket } from 'socket.io-client';
 import { defineStore } from 'pinia';
+import { markRaw } from 'vue';
+import { AuroraSocket, type ChannelSocket } from '@gewis/aurora-wire';
 
 interface SocketStore {
-  rootSocket?: Socket;
-  backofficeSocket?: Socket;
-  backofficeBeatSocket?: Socket;
+  backofficeSocket?: ChannelSocket;
+  backofficeBeatSocket?: ChannelSocket;
+}
+
+let socket: AuroraSocket | undefined;
+
+function getSocket(): AuroraSocket {
+  if (!socket) socket = new AuroraSocket();
+  return socket;
 }
 
 export const useSocketStore = defineStore('socket', {
   state: (): SocketStore => ({
-    rootSocket: undefined,
     backofficeSocket: undefined,
+    backofficeBeatSocket: undefined,
   }),
   getters: {},
   actions: {
     async connect() {
-      const rootSocket = io('/', { path: '/socket.io/' });
-      const backofficeSocket = io('/backoffice', { path: '/socket.io/' });
-
-      const promise1 = new Promise<void>((resolve) => {
-        rootSocket.on('connect', () => {
-          console.info('SocketIO: connected to /');
-          this.rootSocket = rootSocket;
-          resolve();
-        });
-      });
-      const promise2 = new Promise<void>((resolve) => {
+      if (this.backofficeSocket) return;
+      const auroraSocket = getSocket();
+      const backofficeSocket = auroraSocket.join('backoffice');
+      return new Promise<void>((resolve) => {
         backofficeSocket.on('connect', () => {
-          console.info('SocketIO: connected to /backoffice');
-          this.backofficeSocket = backofficeSocket;
+          console.info('WebSocket: connected to /backoffice');
+          this.backofficeSocket = markRaw(backofficeSocket);
           resolve();
         });
+        auroraSocket.connect();
       });
-      return Promise.all([promise1, promise2]);
     },
     async connectBeat() {
-      const beatSocket = io('/backoffice-beat', { path: '/socket.io/' });
+      if (this.backofficeBeatSocket) return;
+      const auroraSocket = getSocket();
+      const beatSocket = auroraSocket.join('backoffice-beat');
       return new Promise<void>((resolve) => {
         beatSocket.on('connect', () => {
-          console.info('SocketIO: connected to /backoffice-beat');
-          this.backofficeBeatSocket = beatSocket;
+          console.info('WebSocket: connected to /backoffice-beat');
+          this.backofficeBeatSocket = markRaw(beatSocket);
           resolve();
         });
+        auroraSocket.connect();
       });
     },
     disconnectBeat() {
       if (!this.backofficeBeatSocket) {
-        console.error('SocketIO: Already disconnected from /backoffice-beat!');
+        console.error('WebSocket: Already disconnected from /backoffice-beat!');
         return;
       }
-      this.backofficeBeatSocket.removeAllListeners();
-      this.backofficeBeatSocket.disconnect();
+      socket?.leave('backoffice-beat');
       this.backofficeBeatSocket = undefined;
     },
   },

@@ -74,7 +74,7 @@ export const useMusicBeatStore = defineStore('music-beat', {
       const store = useSocketStore();
       if (!store.backofficeSocket) return;
 
-      store.backofficeSocket.removeListener('beat', this.handlePrecedenceBeat.bind(this));
+      store.backofficeSocket.off('beat', this.handlePrecedenceBeat.bind(this));
       this.initializedBeat = false;
     },
     async getAllBeatGenerators() {
@@ -126,15 +126,9 @@ export const useMusicBeatStore = defineStore('music-beat', {
       const store = useSocketStore();
       if (!store.backofficeBeatSocket) return;
 
-      store.backofficeBeatSocket.removeListener('beat', this.handleGeneratorBeat.bind(this));
-      store.backofficeBeatSocket.removeListener(
-        'generator_add',
-        this.handleGeneratorAdd.bind(this),
-      );
-      store.backofficeBeatSocket.removeListener(
-        'generator_remove',
-        this.handleGeneratorRemove.bind(this),
-      );
+      store.backofficeBeatSocket.off('beat', this.handleGeneratorBeat.bind(this));
+      store.backofficeBeatSocket.off('generator_add', this.handleGeneratorAdd.bind(this));
+      store.backofficeBeatSocket.off('generator_remove', this.handleGeneratorRemove.bind(this));
       this.initializedGenerators = false;
 
       store.disconnectBeat();

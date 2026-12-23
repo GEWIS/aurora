@@ -14,7 +14,7 @@ export const useCurrentlyPlayingStore = defineStore('currently-playing', {
   }),
   getters: {},
   actions: {
-    handleChangeTrack(events?: TrackChangeEvent[]) {
+    handleChangeTrack(events?: TrackChangeEvent[] | null) {
       if (!events || events.length === 0) return;
       this.currentlyPlaying = events[0];
     },

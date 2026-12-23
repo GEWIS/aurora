@@ -1,4 +1,4 @@
-import { generateSpec } from 'tsoa';
+import { generateSpec, validateCompilerOptions } from 'tsoa';
 import { readFile, rm, mkdtemp } from 'fs/promises';
 import { resolve, join } from 'path';
 import { tmpdir } from 'os';
@@ -27,7 +27,10 @@ async function generateSpecification() {
     ? await mkdtemp(join(tmpdir(), 'tsoa_spec_check_'))
     : activeDirectory;
 
-  await generateSpec({ ...configuration, ...configuration.spec, outputDirectory });
+  await generateSpec(
+    { ...configuration, ...configuration.spec, outputDirectory },
+    validateCompilerOptions(),
+  );
 
   if (requiresValidation) {
     await validateSpecification(activeDirectory, outputDirectory);

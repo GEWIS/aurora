@@ -2,6 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      let recovering = false;
+      const recover = async () => {
+        try {
+          const res = await fetch('/', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+          if (res.ok) return window.location.reload();
+        } catch {}
+        setTimeout(recover, 5000);
+      };
+      window.addEventListener(
+        'error',
+        ({ target }) => {
+          if (recovering) return;
+          if (!target.matches?.('script[src^="/assets/"], link[href^="/assets/"]')) return;
+          recovering = true;
+          setTimeout(recover, 5000);
+        },
+        true,
+      );
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -11,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Raleway:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lato&family=Raleway:wght@400;700&family=Source+Code+Pro&display=swap"
       rel="stylesheet"
     />
 

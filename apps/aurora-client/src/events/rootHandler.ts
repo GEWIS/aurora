@@ -1,24 +1,17 @@
-import { io } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { Dispatch, SetStateAction } from 'react';
 import { Handlers } from '../HandlerSwitcher';
 
 export default function registerRootHandler(
+  socket: ChannelSocket,
   setCurrentHandler: Dispatch<SetStateAction<Handlers | null>>,
 ) {
-  const rootSocket = io('/', {
-    path: '/socket.io/',
-  });
-
-  rootSocket.on('connect', () => {
-    console.warn('SocketIO: connected to /');
-  });
-
-  rootSocket.on('handler_set', (handler: Handlers) => {
+  socket.on('handler_set', (handler: Handlers) => {
     console.warn(`Current handler: ${handler}`);
     setCurrentHandler(handler);
   });
 
-  rootSocket.on('handler_remove', () => {
+  socket.on('handler_remove', () => {
     setCurrentHandler(null);
   });
 
@@ -29,15 +22,18 @@ export default function registerRootHandler(
     latencyMilliseconds: 0,
   };
   const statusInterval = setInterval(() => {
-    status.systemTimestamp = Date.now();
-    status.uptimeSeconds = Math.floor((Date.now() - startTime) / 1000);
-    rootSocket.emit('status:update', status, () => {
-      status.latencyMilliseconds = Math.floor((Date.now() - status.systemTimestamp) / 2);
-    });
+    const sentAt = Date.now();
+    status.systemTimestamp = sentAt;
+    status.uptimeSeconds = Math.floor((sentAt - startTime) / 1000);
+    socket
+      .request('status:update', status)
+      .then(() => {
+        status.latencyMilliseconds = Math.floor((Date.now() - sentAt) / 2);
+      })
+      .catch(() => {
+        // The connection may be down; there is no reply to measure.
+      });
   }, 5 * 1000);
 
-  return () => {
-    clearInterval(statusInterval);
-    rootSocket.disconnect();
-  };
+  return () => clearInterval(statusInterval);
 }

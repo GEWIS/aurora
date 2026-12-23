@@ -18,7 +18,7 @@ import { IntegrationUserActivityMiddleware } from './modules/auth/integration';
  */
 export const MAX_UPLOAD_FILE_SIZE = 20 * 1024 * 1024;
 
-const origins = process.env.CORS_ORIGINS?.split(', ');
+export const origins = process.env.CORS_ORIGINS?.split(/\s*,\s*/);
 export const enableCors = origins !== undefined && origins.length > 0;
 
 export function customOrigin(

@@ -1,4 +1,3 @@
-import { Server } from 'socket.io';
 import BaseScreenHandler from './base-screen-handler';
 import BaseAudioHandler from './base-audio-handler';
 import BaseLightsHandler from '../lights/base-lights-handler';
@@ -9,9 +8,9 @@ import { Audio, Screen } from './entities';
 import { LightsGroup } from '../lights/entities';
 import { BeatEvent, TrackChangeEvent } from '../events/music-emitter-events';
 import { ShowOrdersEvent } from '../events/order-emitter';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import logger from '../../logger';
 import EmitterStore from '../events/emitter-store';
+import { TransportChannel, TransportRouter } from '../transport';
 
 export interface HandlerSet {
   audio: BaseAudioHandler[];
@@ -69,7 +68,7 @@ export default class HandlerManager {
    * Register all possible handlers in this function
    */
   private constructor(
-    private io: Server,
+    private router: TransportRouter,
     private emitterStore: EmitterStore,
     handlers: HandlerSet,
   ) {
@@ -85,18 +84,22 @@ export default class HandlerManager {
   /**
    * Get the current instance. Parameters are only necessary if it is
    * the first time an instance is requested and a new object should be created
-   * @param io
+   * @param router
    * @param emitterStore
    * @param handlers the handler instances to manage, grouped by entity type
    */
-  public static getInstance(io?: Server, emitterStore?: EmitterStore, handlers?: HandlerSet) {
+  public static getInstance(
+    router?: TransportRouter,
+    emitterStore?: EmitterStore,
+    handlers?: HandlerSet,
+  ) {
     if (
       this.instance == null &&
-      (io === undefined || emitterStore === undefined || handlers === undefined)
+      (router === undefined || emitterStore === undefined || handlers === undefined)
     ) {
       throw new Error('Not all parameters provided to initialize');
     } else if (this.instance == null) {
-      this.instance = new HandlerManager(io!, emitterStore!, handlers!);
+      this.instance = new HandlerManager(router!, emitterStore!, handlers!);
     }
     return this.instance;
   }
@@ -133,16 +136,13 @@ export default class HandlerManager {
       handler.removeEntity(entity);
     });
 
-    const socketId = entity.socketIds ? (entity.socketIds[SocketioNamespaces.BASE] ?? '') : '';
-    const socket = this.io.sockets.sockets.get(socketId);
-
     if (newHandler !== '') {
       const newHandlerObj = handlers.find((h) => h.constructor.name === newHandler);
       if (newHandlerObj === undefined) return false;
       newHandlerObj.registerEntity(entity);
-      socket?.emit('handler_set', newHandlerObj.constructor.name);
+      this.emitToEntity(entity, 'handler_set', newHandlerObj.constructor.name);
     } else {
-      socket?.emit('handler_remove');
+      this.emitToEntity(entity, 'handler_remove');
       // eslint-disable-next-line no-param-reassign
       entity.currentHandler = '';
       entity.save().catch((e) => logger.error(e));
@@ -152,6 +152,22 @@ export default class HandlerManager {
     );
 
     return true;
+  }
+
+  /**
+   * Emit an event to the subscriber behind the given entity, if it has one.
+   * Lights groups have no subscriber of their own.
+   * @param entity
+   * @param event
+   * @param args
+   * @private
+   */
+  private emitToEntity(entity: SubscribeEntity, event: string, ...args: unknown[]) {
+    if (entity instanceof Audio) {
+      this.router.emitTo('audio', entity.id, TransportChannel.BASE, event, ...args);
+    } else if (entity instanceof Screen) {
+      this.router.emitTo('screen', entity.id, TransportChannel.BASE, event, ...args);
+    }
   }
 
   /**

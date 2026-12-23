@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { BorrelModeState, getBorrelMode } from '@gewis/aurora-api-client';
 
 /**
@@ -7,7 +7,7 @@ import { BorrelModeState, getBorrelMode } from '@gewis/aurora-api-client';
  * reconnect (events sent while disconnected are lost), and kept up to date by
  * the server's borrel_mode events in between.
  */
-export default function useBorrelMode(socket: Socket): boolean {
+export default function useBorrelMode(socket: ChannelSocket): boolean {
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {

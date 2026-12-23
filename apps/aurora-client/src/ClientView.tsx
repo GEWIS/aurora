@@ -1,14 +1,16 @@
 import { useContext, useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { AuroraSocket, ChannelSocket } from '@gewis/aurora-wire';
 import OrdersOverlay from './overlays/OrdersOverlay';
 import ScreenFilterOverlay from './overlays/ScreenFilterOverlay';
-import HandlerSwitcher from './HandlerSwitcher';
+import HandlerSwitcher, { Handlers } from './HandlerSwitcher';
 import { AuthContext } from './contexts/AuthContext';
+import registerRootHandler from './events/rootHandler';
 import registerScreenHandler from './events/screenHandler';
 import { LoadingView, ReloadCountdown } from './handlers/default';
 
 export default function ClientView() {
-  const [screenSocket, setScreenSocket] = useState<Socket | null>(null);
+  const [screenSocket, setScreenSocket] = useState<ChannelSocket | null>(null);
+  const [currentHandler, setCurrentHandler] = useState<Handlers | null>(null);
 
   const { user, loading } = useContext(AuthContext);
   const userId = user?.id ?? null;
@@ -16,11 +18,18 @@ export default function ClientView() {
   useEffect(() => {
     if (!userId) return;
 
-    const socket = registerScreenHandler(setScreenSocket);
+    const socket = new AuroraSocket();
+    const rootSocket = socket.join('base');
+    const screenSocket = socket.join('screen');
+    const stopStatusUpdates = registerRootHandler(rootSocket, setCurrentHandler);
+    registerScreenHandler(screenSocket, setScreenSocket);
+    socket.connect();
 
     return () => {
-      socket.disconnect();
+      stopStatusUpdates();
+      socket.close();
       setScreenSocket(null);
+      setCurrentHandler(null);
     };
   }, [userId]);
 
@@ -51,7 +60,7 @@ export default function ClientView() {
   return (
     <>
       <OrdersOverlay socket={screenSocket} />
-      <HandlerSwitcher socket={screenSocket} />
+      <HandlerSwitcher socket={screenSocket} currentHandler={currentHandler} />
       <ScreenFilterOverlay socket={screenSocket} />
     </>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { clsx } from 'clsx';
 import {
   getCenturionState,
@@ -16,7 +16,7 @@ import Strobe from './components/Strobe';
 import Information from './components/Information';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 type MixTape = CenturionStateResponse['tape'];

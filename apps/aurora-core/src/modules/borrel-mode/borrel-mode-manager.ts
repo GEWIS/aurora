@@ -1,8 +1,7 @@
-import { Server } from 'socket.io';
 import { FeatureFlagManager, ServerSettingsStore } from '../server-settings';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import { BackofficeSyncEmitter } from '../events/backoffice-sync-emitter';
 import { HttpApiException, HttpStatusCode } from '../../helpers/custom-error';
+import { TransportChannel, TransportRouter } from '../transport';
 
 const FLAG = 'BorrelModePresent';
 
@@ -30,7 +29,7 @@ export type BorrelModeListener = (state: BorrelModeState) => void;
 export default class BorrelModeManager {
   private static instance: BorrelModeManager;
 
-  private io?: Server;
+  private router?: TransportRouter;
 
   private backofficeSyncEmitter?: BackofficeSyncEmitter;
 
@@ -46,12 +45,12 @@ export default class BorrelModeManager {
   }
 
   /**
-   * Connect the manager to the websocket server and start the schedule
-   * @param io
+   * Connect the manager to the transport router and start the schedule
+   * @param router
    * @param backofficeSyncEmitter
    */
-  public init(io: Server, backofficeSyncEmitter: BackofficeSyncEmitter) {
-    this.io = io;
+  public init(router: TransportRouter, backofficeSyncEmitter: BackofficeSyncEmitter) {
+    this.router = router;
     this.backofficeSyncEmitter = backofficeSyncEmitter;
 
     setInterval(() => this.checkSchedule(new Date()), CHECK_INTERVAL_MS);
@@ -119,7 +118,7 @@ export default class BorrelModeManager {
   /** Notify screens, backoffices and in-process listeners of the current state */
   private broadcast() {
     const state = this.getState();
-    this.io?.of(SocketioNamespaces.SCREEN).emit('borrel_mode', state);
+    this.router?.broadcast(TransportChannel.SCREEN, 'borrel_mode', state);
     this.backofficeSyncEmitter?.emit('borrel_mode_update');
     this.listeners.forEach((listener) => listener(state));
   }

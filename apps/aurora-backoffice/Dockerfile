@@ -16,6 +16,7 @@ COPY --from=pruner /app/out/full/ ./
 RUN pnpm install --no-frozen-lockfile
 RUN pnpm --filter @gewis/aurora-api-client run sync
 RUN pnpm --filter @gewis/aurora-api-client run build
+RUN pnpm --filter @gewis/aurora-wire run build
 RUN pnpm --filter @gewis/aurora-backoffice run build
 
 FROM nginx:alpine

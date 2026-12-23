@@ -241,26 +241,14 @@ export const useTimeTrailRaceStore = defineStore('time-trail-race', {
      */
     destroy() {
       const socketStore = useSocketStore();
-      socketStore.backofficeSocket?.removeListener(
+      socketStore.backofficeSocket?.off(
         'race-player-registered',
         this.handleRegisterPlayer.bind(this),
       );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-ready',
-        this.handleReady.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-start',
-        this.handleStart.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-finish',
-        this.handleFinish.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-scoreboard',
-        this.handleRevealScore.bind(this),
-      );
+      socketStore.backofficeSocket?.off('race-player-ready', this.handleReady.bind(this));
+      socketStore.backofficeSocket?.off('race-player-start', this.handleStart.bind(this));
+      socketStore.backofficeSocket?.off('race-player-finish', this.handleFinish.bind(this));
+      socketStore.backofficeSocket?.off('race-scoreboard', this.handleRevealScore.bind(this));
     },
   },
 });

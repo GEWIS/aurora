@@ -1,7 +1,6 @@
-import { Server } from 'socket.io';
 import { FeatureFlagManager, ServerSettingsStore } from '../server-settings';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import { BackofficeSyncEmitter } from '../events/backoffice-sync-emitter';
+import { TransportChannel, TransportRouter } from '../transport';
 
 export const MIN_SCREEN_BRIGHTNESS = 10;
 
@@ -55,7 +54,7 @@ const clamp = (value: number, min: number, max: number) =>
 export default class ScreenFilterManager {
   private static instance: ScreenFilterManager;
 
-  private io?: Server;
+  private router?: TransportRouter;
 
   private backofficeSyncEmitter?: BackofficeSyncEmitter;
 
@@ -73,13 +72,13 @@ export default class ScreenFilterManager {
   }
 
   /**
-   * Connect the manager to the websocket server, such that screens
+   * Connect the manager to the transport router, such that screens
    * and backoffices are notified of any changes
-   * @param io
+   * @param router
    * @param backofficeSyncEmitter
    */
-  public init(io: Server, backofficeSyncEmitter: BackofficeSyncEmitter) {
-    this.io = io;
+  public init(router: TransportRouter, backofficeSyncEmitter: BackofficeSyncEmitter) {
+    this.router = router;
     this.backofficeSyncEmitter = backofficeSyncEmitter;
 
     // Remove or restore the filter on all screens when the feature is toggled,
@@ -135,7 +134,7 @@ export default class ScreenFilterManager {
       ...(enabled ? this.getState() : NO_SCREEN_FILTER),
       transitionSeconds,
     };
-    this.io?.of(SocketioNamespaces.SCREEN).emit('screen_filter', event);
+    this.router?.broadcast(TransportChannel.SCREEN, 'screen_filter', event);
     this.backofficeSyncEmitter?.emit('screen_filter_update');
   }
 }

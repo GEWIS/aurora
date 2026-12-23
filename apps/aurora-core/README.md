@@ -1,6 +1,6 @@
 # Aurora Core
 
-This is the **central hub** of the Aurora suite — it receives commands and state changes, and pushes them in real time to all connected subscribers over SocketIO WebSockets.
+This is the **central hub** of the Aurora suite — it receives commands and state changes, and pushes them in real time to all connected subscribers over WebSockets (see the [wire protocol](../../libs/aurora-wire/README.md)).
 End users control Aurora through the backoffice web interface, which communicates with the core over HTTP.
 See the root [README](../README.md) for the full architecture overview and list of all Aurora repositories.
 

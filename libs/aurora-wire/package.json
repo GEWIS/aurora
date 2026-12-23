@@ -1,0 +1,32 @@
+{
+  "name": "@gewis/aurora-wire",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aurora wire protocol: specification, types and browser client",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "tsc -b tsconfig.lib.json",
+    "typecheck": "tsc -b --noEmit tsconfig.lib.json",
+    "test": "vitest run"
+  },
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

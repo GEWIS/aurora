@@ -59,7 +59,8 @@ export class RootLightsController extends Controller {
   public async createLightsController(
     @Body() params: LightsControllerCreateParams,
   ): Promise<LightsControllerResponse> {
-    return new RootLightsService().createController(params);
+    const controller = await new RootLightsService().createController(params);
+    return RootLightsService.toLightsControllerResponse(controller);
   }
 
   @Security(SecurityNames.LOCAL, securityGroups.light.base)

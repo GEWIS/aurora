@@ -33,7 +33,7 @@ export const useCurrentlyPlayingStore = defineStore('currently-playing', {
       const store = useSocketStore();
       if (!store.backofficeSocket) return;
 
-      store.backofficeSocket.removeListener('beat', this.handleChangeTrack.bind(this));
+      store.backofficeSocket.off('beat', this.handleChangeTrack.bind(this));
     },
   },
 });

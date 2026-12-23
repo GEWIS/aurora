@@ -1,10 +1,6 @@
-import { Socket } from 'socket.io';
-import { AuthUser } from '../auth';
+import { AuthUser } from '../auth/auth-user';
 import { BackofficeSyncEmitter } from '../events/backoffice-sync-emitter';
-import { getDataSource } from '../../database';
-import { Audio, LightsController, Screen } from './entities';
-import logger from '../../logger';
-import SubscribeEntity from './entities/subscribe-entity';
+import { TransportChannel, TransportRouter } from '../transport';
 
 interface StatusUpdate {
   uptimeSeconds: number;
@@ -13,27 +9,13 @@ interface StatusUpdate {
 }
 
 export default class EntityStatusManager {
-  constructor(private backofficeEmitter: BackofficeSyncEmitter) {}
-
-  /**
-   * Add new socket connection
-   * @param socket
-   */
-  public async addSocketConnection(socket: Socket) {
-    const user = (socket.request as any).user;
-    socket.on('status:update', (payload: StatusUpdate, callback: () => void) => {
-      this.updateStatus(user, payload)
-        .then(() => callback())
-        .catch((e) => logger.error(e));
-    });
-  }
-
-  /**
-   * Remove socket connection
-   * @param socket
-   */
-  public async removeSocketConnection(socket: Socket) {
-    socket.removeAllListeners('status:update');
+  constructor(
+    router: TransportRouter,
+    private backofficeEmitter: BackofficeSyncEmitter,
+  ) {
+    router.onMessage(TransportChannel.BASE, 'status:update', (session, payload) =>
+      this.updateStatus(session.user, payload),
+    );
   }
 
   /**

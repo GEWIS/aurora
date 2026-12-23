@@ -1076,33 +1076,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"Partial_Record_SocketioNamespaces.string__": {
-				"properties": {
-					"/": {
-						"type": "string"
-					},
-					"/audio": {
-						"type": "string"
-					},
-					"/screen": {
-						"type": "string"
-					},
-					"/lights": {
-						"type": "string"
-					},
-					"/public": {
-						"type": "string"
-					},
-					"/backoffice": {
-						"type": "string"
-					},
-					"/backoffice-beat": {
-						"type": "string"
-					}
-				},
-				"type": "object",
-				"description": "Make all properties in T optional"
-			},
 			"ScreenResponse": {
 				"properties": {
 					"id": {
@@ -1120,19 +1093,14 @@
 					"name": {
 						"type": "string"
 					},
-					"socketIds": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
-							}
-						],
-						"nullable": true,
-						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
-					},
 					"scaleFactor": {
 						"type": "number",
 						"format": "double",
 						"description": "Display scale factor. Defaults to 1 (1920x1080)"
+					},
+					"connected": {
+						"type": "boolean",
+						"description": "Whether this subscriber currently has a connection to core"
 					}
 				},
 				"required": [
@@ -1140,7 +1108,8 @@
 					"createdAt",
 					"updatedAt",
 					"name",
-					"scaleFactor"
+					"scaleFactor",
+					"connected"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1184,21 +1153,17 @@
 					"name": {
 						"type": "string"
 					},
-					"socketIds": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
-							}
-						],
-						"nullable": true,
-						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
+					"connected": {
+						"type": "boolean",
+						"description": "Whether this subscriber currently has a connection to core"
 					}
 				},
 				"required": [
 					"id",
 					"createdAt",
 					"updatedAt",
-					"name"
+					"name",
+					"connected"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1283,21 +1248,17 @@
 					"name": {
 						"type": "string"
 					},
-					"socketIds": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
-							}
-						],
-						"nullable": true,
-						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
+					"connected": {
+						"type": "boolean",
+						"description": "Whether this subscriber currently has a connection to core"
 					}
 				},
 				"required": [
 					"id",
 					"createdAt",
 					"updatedAt",
-					"name"
+					"name",
+					"connected"
 				],
 				"type": "object",
 				"additionalProperties": false

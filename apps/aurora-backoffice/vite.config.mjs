@@ -19,14 +19,14 @@ export default defineConfig({
     port: 8080,
     host: true,
     proxy: {
+      '/api/ws': {
+        target: coreWsUrl,
+        ws: true,
+      },
       '/api': {
         target: coreUrl,
         changeOrigin: true,
         secure: false,
-        ws: true,
-      },
-      '/socket.io': {
-        target: coreWsUrl,
         ws: true,
       },
       '/static/audio': {

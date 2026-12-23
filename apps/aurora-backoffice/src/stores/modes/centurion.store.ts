@@ -91,7 +91,7 @@ export const useCenturionStore = defineStore('centurion', {
     destroy() {
       if (!onCenturionUpdate) return;
       const socketStore = useSocketStore();
-      socketStore.backofficeSocket?.removeListener('mode_centurion_update', onCenturionUpdate);
+      socketStore.backofficeSocket?.off('mode_centurion_update', onCenturionUpdate);
       onCenturionUpdate = undefined;
     },
     /**

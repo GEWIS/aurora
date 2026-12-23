@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
-import registerRootHandler from './events/rootHandler';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import './index.css';
 
 import { default as CenturionView } from './handlers/centurion';
@@ -25,14 +23,11 @@ export enum Handlers {
 }
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
+  currentHandler: Handlers | null;
 }
 
-export default function HandlerSwitcher({ socket }: Props) {
-  const [currentHandler, setCurrentHandler] = useState<Handlers | null>(null);
-
-  useEffect(() => registerRootHandler(setCurrentHandler), []);
-
+export default function HandlerSwitcher({ socket, currentHandler }: Props) {
   switch (currentHandler) {
     case Handlers.CENTURION:
       return <CenturionView socket={socket} />;

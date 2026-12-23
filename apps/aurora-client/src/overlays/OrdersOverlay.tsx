@@ -1,4 +1,4 @@
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { useCallback, useEffect, useState } from 'react';
 import { getAllOrders, Order } from '@gewis/aurora-api-client';
 import OrderList from '../components/OrderList';
@@ -8,7 +8,7 @@ interface ShowOrdersEvent {
 }
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function OrdersOverlay({ socket }: Props) {

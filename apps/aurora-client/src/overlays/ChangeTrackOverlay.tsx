@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrackChangeEvent } from '@gewis/aurora-api-client';
 import GlassCard from '../components/GlassCard';
@@ -7,7 +7,7 @@ import GlassCard from '../components/GlassCard';
 const TIME_VISIBLE_MS = 8000;
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 export default function ChangeTrackOverlay({ socket }: Props) {

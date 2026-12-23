@@ -2,11 +2,17 @@ import { Repository } from 'typeorm';
 import { Screen } from './entities';
 import { getDataSource } from '../../database';
 import AuthService from '../auth/auth-service';
+import { TransportRouter } from '../transport';
 
 export interface ScreenResponse extends Pick<
   Screen,
-  'id' | 'createdAt' | 'updatedAt' | 'name' | 'socketIds' | 'scaleFactor'
-> {}
+  'id' | 'createdAt' | 'updatedAt' | 'name' | 'scaleFactor'
+> {
+  /**
+   * Whether this subscriber currently has a connection to core
+   */
+  connected: boolean;
+}
 
 export interface ScreenCreateParams extends Pick<
   Screen,
@@ -26,7 +32,7 @@ export default class RootScreenService {
       createdAt: screen.createdAt,
       updatedAt: screen.updatedAt,
       name: screen.name,
-      socketIds: screen.socketIds,
+      connected: TransportRouter.getInstance().isConnected('screen', screen.id),
       scaleFactor: screen.scaleFactor,
     };
   }

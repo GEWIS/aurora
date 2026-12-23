@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import { ChannelSocket } from '@gewis/aurora-wire';
 import {
   AgendaEvent,
   ConferenceRoomsResponse,
@@ -34,7 +34,7 @@ import WidgetCard, { CONTAINER_WIDGET_IDS } from './WidgetCard';
 import useBorrelMode from './useBorrelMode';
 
 interface Props {
-  socket: Socket;
+  socket: ChannelSocket;
 }
 
 // Design canvas: fixed 1920×1080 with 9 columns and 8 rows, 16px gutters/margins.

@@ -21,7 +21,6 @@
     "@giphy/react-components": "10.2.1",
     "@tailwindcss/postcss": "4.3.5",
     "clsx": "2.1.1",
-    "events": "3.3.0",
     "framer-motion": "12.43.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

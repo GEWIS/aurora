@@ -1,23 +1,25 @@
-import { Namespace } from 'socket.io';
 import BaseAudioHandler from '../../root/base-audio-handler';
 import { MusicEmitter } from '../../events';
 import logger from '../../../logger';
+import { TransportChannel, TransportRouter } from '../../transport';
 
 export default class SimpleAudioHandler extends BaseAudioHandler {
-  private socket: Namespace;
+  private router: TransportRouter;
 
   private onSyncAudioTimings: ((params: { startTime: number; timestamp: number }) => void)[] = [];
 
-  constructor(socket: Namespace, musicEmitter: MusicEmitter) {
+  constructor(router: TransportRouter, musicEmitter: MusicEmitter) {
     super(musicEmitter);
-    this.socket = socket;
+    this.router = router;
 
-    this.socket.on('connection', (sc) => {
-      sc.on('sync_audio_timings', (params: { startTime: number; timestamp: number }) => {
+    this.router.onMessage(
+      TransportChannel.AUDIO,
+      'sync_audio_timings',
+      (_session, params: { startTime: number; timestamp: number }) => {
         logger.debug(`Sync audio timings: ${params.startTime - params.timestamp}`);
         this.onSyncAudioTimings.forEach((h) => h(params));
-      });
-    });
+      },
+    );
   }
 
   /**
@@ -48,17 +50,23 @@ export default class SimpleAudioHandler extends BaseAudioHandler {
    * @param startTime Timestamp in seconds the audio should start playing at
    */
   public play(url: string, startTime?: number) {
-    this.socket.emit('play_audio', url, startTime);
+    this.entities.forEach((entity) => {
+      this.router.emitTo('audio', entity.id, TransportChannel.AUDIO, 'play_audio', url, startTime);
+    });
   }
 
   public stop() {
-    this.socket.emit('stop_audio');
+    this.entities.forEach((entity) => {
+      this.router.emitTo('audio', entity.id, TransportChannel.AUDIO, 'stop_audio');
+    });
   }
 
   /**
    * Set playback to a certain point in time (fast-forward or revert)
    */
   public setPlayback(seconds: number) {
-    this.socket.emit('skip_to', seconds);
+    this.entities.forEach((entity) => {
+      this.router.emitTo('audio', entity.id, TransportChannel.AUDIO, 'skip_to', seconds);
+    });
   }
 }

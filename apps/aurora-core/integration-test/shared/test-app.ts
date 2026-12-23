@@ -4,14 +4,13 @@ import { Express } from 'express';
 import supertest, { type Agent as TestAgent } from 'supertest';
 import { registerAllSettings } from '@aurora/register-settings';
 import { getDataSource } from '@aurora/database';
-import { createServer } from 'http';
-import { Server as SocketIoServer } from 'socket.io';
 import ServerSettingsStore from '@aurora/modules/server-settings/server-settings-store';
 import { EmitterStore } from '@aurora/modules/events';
 import { BeatManager } from '@aurora/modules/beats';
 import HandlerManager from '@aurora/modules/root/handler-manager';
 import { HandlerFactory } from '@aurora/modules/handlers';
 import httpModule from '@aurora/http';
+import { TransportRouter } from '@aurora/modules/transport';
 
 export interface TestApp {
   app: Express;
@@ -67,10 +66,9 @@ export class TestEnvironment {
 
         this.app = await httpModule();
 
-        const httpServer = createServer(this.app);
-        const io = new SocketIoServer(httpServer);
-        const factory = new HandlerFactory(io, emitterStore.musicEmitter);
-        HandlerManager.getInstance(io, emitterStore, {
+        const router = TransportRouter.getInstance();
+        const factory = new HandlerFactory(router, emitterStore.musicEmitter);
+        HandlerManager.getInstance(router, emitterStore, {
           audio: factory.createAudioHandlers(),
           lights: factory.createLightHandlers(),
           screen: factory.createScreenHandlers(),

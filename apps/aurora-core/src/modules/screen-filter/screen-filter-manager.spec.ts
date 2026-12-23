@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Server } from 'socket.io';
 import { ServerSettingsStore } from '../server-settings';
 import { BackofficeSyncEmitter } from '../events/backoffice-sync-emitter';
 import ScreenFilterManager, {
   DEFAULT_TRANSITION_SECONDS,
   MIN_SCREEN_BRIGHTNESS,
 } from './screen-filter-manager';
+import { TransportChannel, TransportRouter } from '../transport';
 
 const settings = new Map<string, unknown>();
 let settingChangeListeners: ((key: string) => void)[] = [];
@@ -31,12 +31,12 @@ vi.mock('../server-settings', () => ({
 }));
 
 function setup() {
-  const emit = vi.fn();
-  const io = { of: vi.fn(() => ({ emit })) } as unknown as Server;
+  const broadcast = vi.fn();
+  const router = { broadcast } as unknown as TransportRouter;
   const backofficeSyncEmitter = { emit: vi.fn() } as unknown as BackofficeSyncEmitter;
   const manager = new ScreenFilterManager();
-  manager.init(io, backofficeSyncEmitter);
-  return { manager, emit, backofficeSyncEmitter };
+  manager.init(router, backofficeSyncEmitter);
+  return { manager, broadcast, backofficeSyncEmitter };
 }
 
 describe('ScreenFilterManager.setState', () => {
@@ -47,13 +47,13 @@ describe('ScreenFilterManager.setState', () => {
   });
 
   it('stores the filter and sends it to screens with the default transition', async () => {
-    const { manager, emit, backofficeSyncEmitter } = setup();
+    const { manager, broadcast, backofficeSyncEmitter } = setup();
 
     const state = await manager.setState({ brightness: 60, warmth: 40 });
 
     expect(state).toEqual({ brightness: 60, warmth: 40 });
     expect(ServerSettingsStore.getInstance().getSetting('ScreenFilter.Brightness')).toBe(60);
-    expect(emit).toHaveBeenCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 60,
       warmth: 40,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,
@@ -62,12 +62,12 @@ describe('ScreenFilterManager.setState', () => {
   });
 
   it('sends the given transition duration to screens', async () => {
-    const { manager, emit } = setup();
+    const { manager, broadcast } = setup();
 
     await manager.setState({ brightness: 50, warmth: 80, transitionSeconds: 900 });
 
-    expect(emit).toHaveBeenCalledOnce();
-    expect(emit).toHaveBeenCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenCalledOnce();
+    expect(broadcast).toHaveBeenCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 50,
       warmth: 80,
       transitionSeconds: 900,
@@ -84,12 +84,12 @@ describe('ScreenFilterManager.setState', () => {
 
   it('stores the filter but does not apply it to screens when disabled', async () => {
     settings.set('ScreenFilter', false);
-    const { manager, emit } = setup();
+    const { manager, broadcast } = setup();
 
     const state = await manager.setState({ brightness: 60, warmth: 40 });
 
     expect(state).toEqual({ brightness: 60, warmth: 40 });
-    expect(emit).toHaveBeenLastCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenLastCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 100,
       warmth: 0,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,
@@ -97,19 +97,19 @@ describe('ScreenFilterManager.setState', () => {
   });
 
   it('removes and restores the filter on screens when toggled', async () => {
-    const { manager, emit } = setup();
+    const { manager, broadcast } = setup();
     await manager.setState({ brightness: 60, warmth: 40 });
     const store = ServerSettingsStore.getInstance();
 
     await store.setSetting('ScreenFilter', false);
-    expect(emit).toHaveBeenLastCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenLastCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 100,
       warmth: 0,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,
     });
 
     await store.setSetting('ScreenFilter', true);
-    expect(emit).toHaveBeenLastCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenLastCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 60,
       warmth: 40,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,
@@ -127,12 +127,12 @@ describe('ScreenFilterManager server settings', () => {
   });
 
   it('sends the filter to screens when changed directly as a setting', async () => {
-    const { emit } = setup();
+    const { broadcast } = setup();
 
     await ServerSettingsStore.getInstance().setSetting('ScreenFilter.Warmth', 30);
 
-    expect(emit).toHaveBeenCalledOnce();
-    expect(emit).toHaveBeenCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenCalledOnce();
+    expect(broadcast).toHaveBeenCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: 100,
       warmth: 30,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,
@@ -140,12 +140,12 @@ describe('ScreenFilterManager server settings', () => {
   });
 
   it('never dims the screens completely when changed directly as a setting', async () => {
-    const { manager, emit } = setup();
+    const { manager, broadcast } = setup();
 
     await ServerSettingsStore.getInstance().setSetting('ScreenFilter.Brightness', 0);
 
     expect(manager.getState()).toEqual({ brightness: MIN_SCREEN_BRIGHTNESS, warmth: 0 });
-    expect(emit).toHaveBeenCalledWith('screen_filter', {
+    expect(broadcast).toHaveBeenCalledWith(TransportChannel.SCREEN, 'screen_filter', {
       brightness: MIN_SCREEN_BRIGHTNESS,
       warmth: 0,
       transitionSeconds: DEFAULT_TRANSITION_SECONDS,

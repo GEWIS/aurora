@@ -1,5 +1,4 @@
 import BaseLightsHandler from '../lights/base-lights-handler';
-import { Server } from 'socket.io';
 import { MusicEmitter } from '../events';
 import { RandomEffectsHandler } from './lights';
 import SetEffectsHandler from './lights/set-effects-handler';
@@ -11,8 +10,8 @@ import { FeatureFlagManager } from '../server-settings';
 import BaseHandler from '../root/base-handler';
 import BaseAudioHandler from '../root/base-audio-handler';
 import SimpleAudioHandler from './audio/simple-audio-handler';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import BaseScreenHandler from '../root/base-screen-handler';
+import { TransportRouter } from '../transport';
 import {
   CenturionScreenHandler,
   CurrentlyPlayingTrackHandler,
@@ -31,7 +30,7 @@ export default class HandlerFactory {
   private ffm: FeatureFlagManager;
 
   constructor(
-    private io: Server,
+    private router: TransportRouter,
     private musicEmitter: MusicEmitter,
   ) {
     this.ffm = FeatureFlagManager.getInstance();
@@ -55,7 +54,7 @@ export default class HandlerFactory {
     const audioHandlers: (BaseAudioHandler | null)[] = [
       this.createHandler(
         SimpleAudioHandler,
-        () => new SimpleAudioHandler(this.io.of(SocketioNamespaces.AUDIO), this.musicEmitter),
+        () => new SimpleAudioHandler(this.router, this.musicEmitter),
       ),
     ];
     return audioHandlers.filter((h) => h != null);
@@ -75,22 +74,24 @@ export default class HandlerFactory {
   }
 
   public createScreenHandlers(): BaseScreenHandler[] {
-    const socket = this.io.of(SocketioNamespaces.SCREEN);
     const screenHandlers: (BaseScreenHandler | null)[] = [
       this.createHandler(
         CurrentlyPlayingTrackHandler,
-        () => new CurrentlyPlayingTrackHandler(socket),
+        () => new CurrentlyPlayingTrackHandler(this.router),
       ),
-      this.createHandler(CenturionScreenHandler, () => new CenturionScreenHandler(socket)),
-      this.createHandler(CarouselPosterHandler, () => new CarouselPosterHandler(socket)),
-      this.createHandler(StageEffectsHandler, () => new StageEffectsHandler(socket)),
-      this.createHandler(StaticPosterHandler, () => new StaticPosterHandler(socket)),
-      this.createHandler(TimeTrailRaceScreenHandler, () => new TimeTrailRaceScreenHandler(socket)),
+      this.createHandler(CenturionScreenHandler, () => new CenturionScreenHandler(this.router)),
+      this.createHandler(CarouselPosterHandler, () => new CarouselPosterHandler(this.router)),
+      this.createHandler(StageEffectsHandler, () => new StageEffectsHandler(this.router)),
+      this.createHandler(StaticPosterHandler, () => new StaticPosterHandler(this.router)),
+      this.createHandler(
+        TimeTrailRaceScreenHandler,
+        () => new TimeTrailRaceScreenHandler(this.router),
+      ),
       this.createHandler(
         RoomResponsibleLegacyHandler,
-        () => new RoomResponsibleLegacyHandler(socket),
+        () => new RoomResponsibleLegacyHandler(this.router),
       ),
-      this.createHandler(InfoScreenHandler, () => new InfoScreenHandler(socket)),
+      this.createHandler(InfoScreenHandler, () => new InfoScreenHandler(this.router)),
     ];
     return screenHandlers.filter((h) => h != null);
   }

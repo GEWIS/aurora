@@ -11,7 +11,8 @@ import { getDataSource } from './database';
 import { runPendingMigrations } from './migrate';
 import HandlerManager from './modules/root/handler-manager';
 import { HandlerFactory } from './modules/handlers';
-import createWebsocket from './socketio';
+import createWebSocketServer from './websocket';
+import createSocketIoServer from './socketio';
 import './modules/audit/audit-logger';
 import { SpotifyApiHandler, SpotifyTrackHandler } from './modules/spotify';
 import LightsControllerManager from './modules/lights/lights-controller-manager';
@@ -21,8 +22,8 @@ import {
   initBackofficeSynchronizer,
   initBackofficeBeatSynchronizer,
 } from './modules/backoffice/synchronizer';
-import { SocketioNamespaces } from './socketio-namespaces';
-import SocketConnectionManager from './modules/root/socket-connection-manager';
+import { TransportRouter } from './modules/transport';
+import TransportConnectionManager from './modules/transport/transport-connection-manager';
 import { FeatureFlagManager, ServerSettingsStore } from './modules/server-settings';
 import { EmitterStore } from './modules/events';
 // do not remove; used for extending existing types
@@ -62,7 +63,7 @@ async function createApp(): Promise<void> {
 
   const app = await createHttp();
   const httpServer = createServer(app);
-  const io = createWebsocket(httpServer);
+  const router = TransportRouter.getInstance();
 
   const emitterStore = EmitterStore.getInstance();
   // Only send the key, because not every backoffice user is allowed to read the setting values
@@ -72,33 +73,27 @@ async function createApp(): Promise<void> {
   BeatManager.getInstance().init(emitterStore.beatEmitter);
 
   const lightsSwitchManager = LightsSwitchManager.getInstance();
-  const handlerFactory = new HandlerFactory(io, emitterStore.musicEmitter);
-  const handlerManager = HandlerManager.getInstance(io, emitterStore, {
+  const handlerFactory = new HandlerFactory(router, emitterStore.musicEmitter);
+  const handlerManager = HandlerManager.getInstance(router, emitterStore, {
     audio: handlerFactory.createAudioHandlers(),
     lights: handlerFactory.createLightHandlers(),
     screen: handlerFactory.createScreenHandlers(),
   });
   await handlerManager.init();
   registerServices();
-  const socketConnectionManager = new SocketConnectionManager(
-    handlerManager,
-    lightsSwitchManager,
-    io,
-    emitterStore.backofficeSyncEmitter,
-  );
-  await socketConnectionManager.clearSavedSocketIds();
+  new TransportConnectionManager(router, handlerManager, emitterStore.backofficeSyncEmitter);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO should this be used somewhere?
   const lightsControllerManager = new LightsControllerManager(
-    io.of(SocketioNamespaces.LIGHTS),
+    router,
     handlerManager,
     lightsSwitchManager,
     emitterStore.musicEmitter,
   );
 
   ModeManager.getInstance().init(emitterStore);
-  ScreenFilterManager.getInstance().init(io, emitterStore.backofficeSyncEmitter);
-  BorrelModeManager.getInstance().init(io, emitterStore.backofficeSyncEmitter);
+  ScreenFilterManager.getInstance().init(router, emitterStore.backofficeSyncEmitter);
+  BorrelModeManager.getInstance().init(router, emitterStore.backofficeSyncEmitter);
 
   if (
     process.env.SPOTIFY_ENABLE === 'true' &&
@@ -134,10 +129,13 @@ async function createApp(): Promise<void> {
     keyholderSync.schedule();
   }
 
-  initBackofficeSynchronizer(io.of(SocketioNamespaces.BACKOFFICE), emitterStore);
-  // Separate namespace, so clients are not obligated to receive multiple incoming
+  initBackofficeSynchronizer(router, emitterStore);
+  // Separate channel, so clients are not obligated to receive multiple incoming
   // beat streams from different (non-important) beat generators.
-  initBackofficeBeatSynchronizer(io.of(SocketioNamespaces.BACKOFFICE_BEAT), emitterStore);
+  initBackofficeBeatSynchronizer(router, emitterStore);
+
+  createWebSocketServer(httpServer, router);
+  createSocketIoServer(httpServer, router);
 
   const port = process.env.PORT || 3000;
   httpServer.listen(port, () => logger.info(`Listening at http://localhost:${port}`));

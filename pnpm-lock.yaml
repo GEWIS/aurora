@@ -380,6 +380,9 @@ importers:
       uuid:
         specifier: 13.0.2
         version: 13.0.2
+      ws:
+        specifier: 8.21.3
+        version: 8.21.3
     devDependencies:
       '@eslint/compat':
         specifier: 2.1.1
@@ -441,6 +444,9 @@ importers:
       '@types/swagger-ui-express':
         specifier: 4.1.8
         version: 4.1.8
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
       '@typescript-eslint/eslint-plugin':
         specifier: 8.74.0
         version: 8.74.0(@typescript-eslint/parser@8.74.0(eslint@9.39.2(jiti@2.7.0))(supports-color@5.5.0)(typescript@5.9.3))(eslint@9.39.2(jiti@2.7.0))(supports-color@5.5.0)(typescript@5.9.3)

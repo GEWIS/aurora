@@ -1,5 +1,5 @@
-import { Namespace } from 'socket.io';
 import BaseScreenHandler from '../../../root/base-screen-handler';
+import { TransportRouter } from '../../../transport';
 import { BeatEvent, TrackChangeEvent } from '../../../events/music-emitter-events';
 import { FeatureEnabled, FeatureFlagManager } from '../../../server-settings';
 import logger from '../../../../logger';
@@ -23,7 +23,7 @@ const SECOND = 1000;
 /**
  * Screen handler that drives the modern info screen. It periodically polls a
  * set of data sources and pushes each widget's state to the subscribed screens
- * over the /screen namespace. Room status and PC usage are additionally pushed
+ * over the screen channel. Room status and PC usage are additionally pushed
  * immediately (by the controller) whenever they change.
  */
 @FeatureEnabled('InfoScreen')
@@ -53,8 +53,8 @@ export default class InfoScreenHandler extends BaseScreenHandler {
   /** Last logged failure message per event, to avoid spamming identical errors. */
   private readonly lastPollError = new Map<string, string | null>();
 
-  constructor(socket: Namespace) {
-    super(socket);
+  constructor(router: TransportRouter) {
+    super(router);
 
     this.poll('info_weather', 60 * SECOND, () => this.weatherService.getWeather());
     this.poll('info_rainradar', 60 * SECOND, () => this.rainRadarService.getForecast());

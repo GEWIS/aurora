@@ -1,14 +1,12 @@
-import { Namespace } from 'socket.io';
-import { EventParams } from 'socket.io/dist/typed-events';
 import BaseHandler from './base-handler';
 import Screen from './entities/screen';
 import { TrackChangeEvent } from '../events/music-emitter-events';
 import { ShowOrdersEvent } from '../events/order-emitter';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import { FeatureEnabled } from '../server-settings';
+import { TransportChannel, TransportRouter } from '../transport';
 
 export default abstract class BaseScreenHandler extends BaseHandler<Screen> {
-  constructor(private socket: Namespace) {
+  constructor(private router: TransportRouter) {
     super();
   }
 
@@ -26,9 +24,8 @@ export default abstract class BaseScreenHandler extends BaseHandler<Screen> {
    * @param args
    * @protected
    */
-  protected sendEventToScreen(screen: Screen, eventName: string, ...args: EventParams<any, any>) {
-    const socketId = screen.getSocketId(this.socket.name as SocketioNamespaces);
-    this.socket.sockets.get(socketId || '')?.emit(eventName, args);
+  protected sendEventToScreen(screen: Screen, eventName: string, ...args: unknown[]) {
+    this.router.emitTo('screen', screen.id, TransportChannel.SCREEN, eventName, args);
   }
 
   /**
@@ -38,7 +35,7 @@ export default abstract class BaseScreenHandler extends BaseHandler<Screen> {
    * @param args
    * @protected
    */
-  protected sendEvent(eventName: string, ...args: EventParams<any, any>) {
+  protected sendEvent(eventName: string, ...args: unknown[]) {
     this.entities.forEach((screen) => {
       this.sendEventToScreen(screen, eventName, ...args);
     });

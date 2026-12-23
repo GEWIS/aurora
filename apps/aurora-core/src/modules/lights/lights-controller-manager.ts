@@ -1,5 +1,3 @@
-import { Namespace } from 'socket.io';
-import { LightsController } from '../root/entities';
 import BaseLightsHandler from './base-lights-handler';
 import { MusicEmitter } from '../events';
 import {
@@ -10,19 +8,18 @@ import {
   LightsSwitch,
 } from './entities';
 import HandlerManager from '../root/handler-manager';
-import { SocketioNamespaces } from '../../socketio-namespaces';
 import LightsSwitchManager from './lights-switch-manager';
+import { TransportRouter } from '../transport';
 
 const DMX_VALUES_LENGTH = 512;
 
 export default class LightsControllerManager {
   /**
-   * Mapping of lights controller IDs to their corresponding objects.
-   * Used to always use the same (in-memory) lights controller object instance when working with it,
-   * as light groups also contain an instance (and a different one in memory for each group)
+   * IDs of lights controllers that currently have active light groups or switches.
+   * Used to send a final empty packet when a controller becomes inactive.
    * @private
    */
-  private lightsControllers: Map<number, LightsController> = new Map();
+  private lightsControllers: Set<number> = new Set();
 
   /**
    * Mapping from the lights controller ID to its previously sent DMX values
@@ -42,16 +39,11 @@ export default class LightsControllerManager {
   }
 
   constructor(
-    protected websocket: Namespace,
+    protected router: TransportRouter,
     protected handlerManager: HandlerManager,
     protected lightsSwitchManager: LightsSwitchManager,
     musicEmitter: MusicEmitter,
-    lightControllers: LightsController[] = [],
   ) {
-    lightControllers.forEach((c) => {
-      this.lightsControllersValues.set(c.id, this.constructNewValuesArray());
-    });
-
     // Tick rate (currently 35Hz)
     setInterval(this.tick.bind(this), Number(process.env.LIGHTS_TICK_INTERVAL) || 29);
   }
@@ -155,15 +147,13 @@ export default class LightsControllerManager {
    */
   private sendDMXValuesToController(controllerValues: Map<number, number[]>) {
     controllerValues.forEach((packet, id) => {
-      const controller = this.lightsControllers.get(id);
       // Sanity check
-      if (!controller) return;
+      if (!this.lightsControllers.has(id)) return;
 
       // Optimization, as we do not need to send the same packets over the network
       if (!this.isNewPacket(id, packet)) return;
 
-      const socketId = controller.getSocketId(this.websocket.name as SocketioNamespaces);
-      this.websocket.sockets.get(socketId || '')?.emit('dmx_packet', packet);
+      this.router.sendDmx(id, packet);
     });
   }
 
@@ -190,8 +180,8 @@ export default class LightsControllerManager {
     const newControllerValues = new Map<number, number[]>();
 
     lightGroups.flat().forEach((g) => {
-      // Update the reference to the controller
-      this.lightsControllers.set(g.controller.id, g.controller);
+      // Register the controller as active
+      this.lightsControllers.add(g.controller.id);
 
       // Get the old packet, so we can reuse its computed DMX values in case a fixture
       // has not updated itself
@@ -235,10 +225,7 @@ export default class LightsControllerManager {
     // Turn on the lights switches
     lightsSwitches.forEach((s) => {
       const controllerId = s.controller.id;
-      if (!this.lightsControllers.has(controllerId)) {
-        // Update the reference to the controller
-        this.lightsControllers.set(controllerId, s.controller);
-      }
+      this.lightsControllers.add(controllerId);
 
       let newValues = newControllerValues.get(controllerId);
       if (!newValues) {
@@ -249,7 +236,7 @@ export default class LightsControllerManager {
     });
 
     const controllersToRemove: number[] = [];
-    Array.from(this.lightsControllers.keys()).forEach((controllerId) => {
+    Array.from(this.lightsControllers).forEach((controllerId) => {
       if (!newControllerValues.has(controllerId)) {
         // If a controller has no active light groups, send only zeroes as a final packet
         newControllerValues.set(controllerId, this.constructNewValuesArray());

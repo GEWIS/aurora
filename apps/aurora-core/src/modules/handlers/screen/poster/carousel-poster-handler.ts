@@ -1,16 +1,16 @@
 import BaseScreenHandler from '../../../root/base-screen-handler';
-import { Namespace } from 'socket.io';
 import { FeatureEnabled } from '../../../server-settings';
 import { TrackChangeEvent } from '../../../events/music-emitter-events';
 import BorrelModeManager from '../../../borrel-mode/borrel-mode-manager';
 import PosterService from './local/poster-service';
+import { TransportRouter } from '../../../transport';
 
 @FeatureEnabled('Poster')
 export default class CarouselPosterHandler extends BaseScreenHandler {
   public posterService: PosterService;
 
-  constructor(socket: Namespace) {
-    super(socket);
+  constructor(router: TransportRouter) {
+    super(router);
 
     // Borrel posters enter or leave the rotation, so screens should reload right away
     BorrelModeManager.getInstance().onChange(() => this.forceUpdate());

@@ -22,6 +22,7 @@ export function lavalampJavascript(
         var assets = {};
         
         var animationFrameId;
+        var loadingImage;
 
         window.onload = preloadAssets();
         function preloadAssets() {
@@ -39,6 +40,7 @@ export function lavalampJavascript(
           switch (objectToLoad.type) {
             case 'texture':
               var image = new Image();
+              loadingImage = image;
               image.onload = function(event) {
                 assets[objectToLoad.name] = this;
                 assetsIndexToLoad++;
@@ -53,9 +55,6 @@ export function lavalampJavascript(
         }
 
         function initialize(){
-          if (animationFrameId) {
-            cancelAnimationFrame(animationFrameId);
-          }
         
           canvas = document.getElementById('lavalamp-canvas');
           canvas.width = window.innerWidth;
@@ -271,10 +270,12 @@ export function lavalampJavascript(
           animationFrameId = requestAnimationFrame(step);
         };
         
-        var destroy = function () {
-          if (animationFrameId) {
-            cancelAnimationFrame(animationFrameId);
-          }
+        function destroyLavalamp() {
+          // The image may still be loading, in which case it would start the animation later
+          loadingImage.onload = null;
+          cancelAnimationFrame(animationFrameId);
+          window.removeEventListener('resize', onWindowResize);
+          window.removeEventListener('mousemove', onWindowMouseMove);
         }
         `;
 }

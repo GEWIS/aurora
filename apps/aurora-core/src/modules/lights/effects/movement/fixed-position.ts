@@ -49,22 +49,6 @@ export default class FixedPosition extends LightsEffect<FixedPositionProps> {
   constructor(lightsGroup: LightsGroup, props: FixedPositionProps) {
     super(lightsGroup);
     this.props = props;
-
-    if (props.variant === 'Absolute') {
-      lightsGroup.movingHeadRgbs.forEach(({ fixture }) => {
-        fixture.setPosition(props.pan, props.tilt);
-      });
-      lightsGroup.movingHeadWheels.forEach(({ fixture }) => {
-        fixture.setPosition(props.pan, props.tilt);
-      });
-    } else if (props.variant === 'Relative') {
-      lightsGroup.movingHeadRgbs.forEach(({ fixture }) => {
-        fixture.setPositionRel(props.pan, props.tilt);
-      });
-      lightsGroup.movingHeadWheels.forEach(({ fixture }) => {
-        fixture.setPositionRel(props.pan, props.tilt);
-      });
-    }
   }
 
   public static build(
@@ -82,6 +66,18 @@ export default class FixedPosition extends LightsEffect<FixedPositionProps> {
   }
 
   tick(): LightsGroup {
+    const { variant, pan, tilt } = this.props;
+
+    [...this.lightsGroup.movingHeadRgbs, ...this.lightsGroup.movingHeadWheels].forEach(
+      ({ fixture }) => {
+        if (variant === 'Absolute') {
+          fixture.setPosition(pan, tilt);
+        } else if (variant === 'Relative') {
+          fixture.setPositionRel(pan, tilt);
+        }
+      },
+    );
+
     return this.lightsGroup;
   }
 }

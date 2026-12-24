@@ -115,50 +115,6 @@ export default async function seedDatabase() {
   eurolite_LED_TMH_S30.resetChannelAndValue = [12, 255];
   await getDataSource().getRepository(LightsMovingHeadWheel).save(eurolite_LED_TMH_S30);
 
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  const ayra_ERO_506 = await rootLightsService.createMovingHeadRgb({
-    name: 'Ayra ERO 506',
-    nrChannels: 15,
-    masterDimChannel: 6,
-    shutterChannel: 7,
-    shutterOptionValues: {
-      open: 255,
-      strobe: 110,
-    },
-    panChannel: 1,
-    finePanChannel: 2,
-    tiltChannel: 3,
-    fineTiltChannel: 4,
-    basePanValue: 0.25,
-    colorRedChannel: 8,
-    colorGreenChannel: 9,
-    colorBlueChannel: 10,
-    colorColdWhiteChannel: 11,
-    colorAmberChannel: 12,
-    colorUvChannel: 13,
-  });
-
-  const showtec_Kanjo_Spot10 = await rootLightsService.createMovingHeadWheel({
-    name: 'Showtec Kanjo Spot 10',
-    nrChannels: 10,
-    masterDimChannel: 8,
-    shutterChannel: 9,
-    shutterOptionValues: {
-      open: 0,
-      strobe: 120,
-    },
-    panChannel: 1,
-    finePanChannel: 2,
-    tiltChannel: 3,
-    fineTiltChannel: 4,
-    movingSpeedChannel: 5,
-    colorWheelChannel: 6,
-    goboWheelChannel: 7,
-    colorWheelChannelValues: [],
-    goboWheelChannelValues: [],
-    goboRotateChannelValues: [],
-  });
-
   const gewisRoom = await rootLightsService.createLightGroup(controller.id, {
     name: 'Ruimte',
     defaultHandler: '',
@@ -216,28 +172,11 @@ export default async function seedDatabase() {
     pars: [],
     movingHeadRgbs: [],
     movingHeadWheels: [
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 385, positionX: 0 },
-      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 161, positionX: 1 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 401, positionX: 2 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 417, positionX: 3 },
-      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 177, positionX: 4 },
-      { fixtureId: showtec_Kanjo_Spot10.id, firstChannel: 433, positionX: 5 },
+      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 161, positionX: 0 },
+      { fixtureId: eurolite_LED_TMH_S30.id, firstChannel: 177, positionX: 1 },
     ],
   });
   if (!gewisMHRoom) throw new Error('GEWIS MHs not created');
-  const royMHs = await rootLightsService.createLightGroup(controller.id, {
-    name: 'Roy MH',
-    defaultHandler: '',
-    groupInMiddle: false,
-    gridSizeX: 2,
-    gridSizeY: 0,
-    pars: [],
-    movingHeadRgbs: [
-      { fixtureId: ayra_ERO_506.id, firstChannel: 353, positionX: 0 },
-      { fixtureId: ayra_ERO_506.id, firstChannel: 369, positionX: 1 },
-    ],
-    movingHeadWheels: [],
-  });
 
   const colorRepo = getDataSource().getRepository(LightsWheelColorChannelValue);
   await Promise.all([
@@ -260,36 +199,6 @@ export default async function seedDatabase() {
       movingHead: eurolite_LED_TMH_S30,
     }),
   ]);
-  await Promise.all([
-    colorRepo.save({ id: 8, name: WheelColor.WHITE, value: 0, movingHead: showtec_Kanjo_Spot10 }),
-    colorRepo.save({ id: 9, name: WheelColor.RED, value: 16, movingHead: showtec_Kanjo_Spot10 }),
-    colorRepo.save({ id: 10, name: WheelColor.GREEN, value: 32, movingHead: showtec_Kanjo_Spot10 }),
-    colorRepo.save({ id: 11, name: WheelColor.BLUE, value: 48, movingHead: showtec_Kanjo_Spot10 }),
-    colorRepo.save({
-      id: 12,
-      name: WheelColor.YELLOW,
-      value: 64,
-      movingHead: showtec_Kanjo_Spot10,
-    }),
-    colorRepo.save({
-      id: 13,
-      name: WheelColor.ROSERED,
-      value: 80,
-      movingHead: showtec_Kanjo_Spot10,
-    }),
-    colorRepo.save({
-      id: 14,
-      name: WheelColor.LIGHTBLUE,
-      value: 96,
-      movingHead: showtec_Kanjo_Spot10,
-    }),
-    colorRepo.save({
-      id: 15,
-      name: WheelColor.ORANGE,
-      value: 112,
-      movingHead: showtec_Kanjo_Spot10,
-    }),
-  ]);
   const goboRepo = getDataSource().getRepository(LightsWheelGoboChannelValue);
   await Promise.all([
     goboRepo.save({ id: 1, name: 'Open', value: 0, movingHead: eurolite_LED_TMH_S30 }),
@@ -306,9 +215,6 @@ export default async function seedDatabase() {
     goboRepo.save({ id: 7, name: 'GEWIS', value: 51, movingHead: eurolite_LED_TMH_S30 }),
     goboRepo.save({ id: 8, name: 'Swoosh', value: 61, movingHead: eurolite_LED_TMH_S30 }),
     goboRepo.save({ id: 9, name: 'HalvePizza', value: 71, movingHead: eurolite_LED_TMH_S30 }),
-  ]);
-  await Promise.all([
-    goboRepo.save({ id: 10, name: 'Open', value: 0, movingHead: showtec_Kanjo_Spot10 }),
   ]);
   const goboRotateRepo = getDataSource().getRepository(LightsWheelRotateChannelValue);
   await Promise.all([
@@ -372,7 +278,7 @@ export default async function seedDatabase() {
   });
 
   return Promise.all(
-    [gewisRoom, gewisBar, gewisLounge, gewisMHRoom, royMHs].map((g) =>
+    [gewisRoom, gewisBar, gewisLounge, gewisMHRoom].map((g) =>
       getDataSource()
         .getRepository(LightsGroup)
         .findOne({ where: { id: g!.id } })!,
@@ -522,7 +428,6 @@ export async function seedOpeningSequence(
   room: LightsGroup,
   bar: LightsGroup,
   movingHeadsGEWIS: LightsGroup,
-  movingHeadsRoy?: LightsGroup,
 ) {
   const repo = getDataSource().getRepository(LightsTrackEffect);
   const trackUri = 'spotify:track:22L7bfCiAkJo5xGSQgmiIO';
@@ -559,7 +464,6 @@ export async function seedOpeningSequence(
   };
 
   const spots = [room, bar];
-  if (movingHeadsRoy) spots.push(movingHeadsRoy);
 
   await addStep(borrelRuimte, 0, 14000, [room]);
   await addStep(borrelBar, 0, 14000, [bar]);

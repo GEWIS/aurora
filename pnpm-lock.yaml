@@ -295,7 +295,7 @@ importers:
         version: 14.0.3
       connect-typeorm:
         specifier: 2.0.0
-        version: 2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)))
+        version: 2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)))
       cookie-parser:
         specifier: 1.4.7
         version: 1.4.7
@@ -333,8 +333,8 @@ importers:
         specifier: 2.5.0
         version: 2.5.0
       mysql2:
-        specifier: 3.26.6
-        version: 3.26.6(@types/node@22.20.7)
+        specifier: 3.27.0
+        version: 3.27.0(@types/node@22.20.7)
       node-cron:
         specifier: 4.6.0
         version: 4.6.0
@@ -376,7 +376,7 @@ importers:
         version: 7.0.0-rc.0(@hapi/boom@10.0.1)(@hapi/hapi@21.4.11)(@types/express@5.0.6)(@types/koa@2.15.2)(express@5.3.0(supports-color@5.5.0))
       typeorm:
         specifier: 0.3.31
-        version: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
+        version: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
       uuid:
         specifier: 13.0.2
         version: 13.0.2
@@ -4778,8 +4778,8 @@ packages:
     resolution: {integrity: sha512-BsqOzYGVq49JcW2IzoSAxeKYRevb+dGGPPWleOR8Lrlk4igwxu1/9pwSXlByhCb7MVZDrNJFC0IBP5/O5nLYRw==}
     engines: {node: '>= 10.16.0'}
 
-  mysql2@3.26.6:
-    resolution: {integrity: sha512-Yspjv8EiJ/L5e7F4I/bOGyMBr46WMRlEwouEBQPmZmGoYVwbAPLcgJC8ebULQ9kmTguLoB9YwKWGCTfJeDPg7g==}
+  mysql2@3.27.0:
+    resolution: {integrity: sha512-KpQtTHxL5zxnAgkxeTGxqD7IJozLIXleWLXw814ic07jY/+1N6r2CFjdvzdwGmN8hmKRbkFzWSPigEhpubliLw==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -9234,13 +9234,13 @@ snapshots:
 
   confbox@0.3.1: {}
 
-  connect-typeorm@2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))):
+  connect-typeorm@2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))):
     dependencies:
       '@types/debug': 0.0.31
       '@types/express-session': 1.19.0
       debug: 4.4.3(supports-color@5.5.0)
       express-session: 1.19.0
-      typeorm: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
+      typeorm: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
     transitivePeerDependencies:
       - supports-color
 
@@ -11058,7 +11058,7 @@ snapshots:
       busboy: 1.6.0
       type-is: 1.6.18
 
-  mysql2@3.26.6(@types/node@22.20.7):
+  mysql2@3.27.0(@types/node@22.20.7):
     dependencies:
       '@types/node': 22.20.7
       aws-ssl-profiles: 1.1.2
@@ -12471,7 +12471,7 @@ snapshots:
       possible-typed-array-names: 1.1.0
       reflect.getprototypeof: 1.0.10
 
-  typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)):
+  typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)):
     dependencies:
       '@sqltools/formatter': 1.2.5
       ansis: 4.4.0
@@ -12489,7 +12489,7 @@ snapshots:
       uuid: 11.1.1
       yargs: 17.7.3
     optionalDependencies:
-      mysql2: 3.26.6(@types/node@22.20.7)
+      mysql2: 3.27.0(@types/node@22.20.7)
       sqlite3: 6.0.1
       ts-node: 10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)
     transitivePeerDependencies:

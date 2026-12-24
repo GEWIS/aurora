@@ -81,3 +81,21 @@ services:
       - VITE_CORE_URL=http://core:3000
       - VITE_NODE_ENV=development
     command: ['pnpm', '--filter', '@gewis/aurora-backoffice', 'run', 'dev']
+
+  lights-simulator:
+    <<: *pnpm-config
+    image: node:22.23.4-trixie
+    entrypoint: ['node', '/app/scripts/entrypoint.ts']
+    working_dir: /app
+    ports:
+      - '8082:8082'
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+      - pnpm-store:/tmp/pnpm-store
+    depends_on:
+      core:
+        condition: service_healthy
+    environment:
+      - VITE_CORE_URL=http://core:3000
+    command: ['pnpm', '--filter', '@gewis/aurora-lights-simulator', 'run', 'dev']

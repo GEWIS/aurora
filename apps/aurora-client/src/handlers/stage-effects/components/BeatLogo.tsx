@@ -1,13 +1,13 @@
-import { EventEmitter } from 'events';
+import { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './BeatLogo.scss';
 
 interface Props {
-  eventEmitter: EventEmitter;
+  socket: Socket;
   logo: string;
 }
 
-export default function BeatLogo({ eventEmitter, logo }: Props) {
+export default function BeatLogo({ socket, logo }: Props) {
   const ref = useRef<SVGSVGElement | null>(null);
   // ReturnType used instead of number as one of the dependencies uses @types/node as dependency
   const [removeAnimation, setRemoveAnimation] = useState<ReturnType<typeof setTimeout> | null>(
@@ -32,13 +32,13 @@ export default function BeatLogo({ eventEmitter, logo }: Props) {
   }, []);
 
   useEffect(() => {
-    eventEmitter.on('beat', handleBeat);
+    socket.on('beat', handleBeat);
 
     return () => {
-      eventEmitter.removeListener('beat', handleBeat);
+      socket.removeListener('beat', handleBeat);
       if (removeAnimation) clearTimeout(removeAnimation);
     };
-  }, [eventEmitter, handleBeat, removeAnimation]);
+  }, [socket, handleBeat, removeAnimation]);
 
   return (
     <div className="absolute top-0 left-0 w-full h-full flex justify-center items-center overflow-hidden">

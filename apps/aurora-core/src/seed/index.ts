@@ -63,9 +63,9 @@ async function createSeeder() {
     await seedDatabaseHubble();
   } else if (program.opts().gewis) {
     console.info('Seeding database for GEWIS');
-    const [room, bar, lounge, movingHeadsGEWIS, movingHeadsRoy] = await seedDatabase();
+    const [room, bar, lounge, movingHeadsGEWIS] = await seedDatabase();
     await seedBorrelLights(room!, bar!, lounge!, movingHeadsGEWIS!);
-    await seedOpeningSequence(room!, bar!, movingHeadsGEWIS!, movingHeadsRoy!);
+    await seedOpeningSequence(room!, bar!, movingHeadsGEWIS!);
     await seedPosters();
   } else if (program.opts().gewisPosters) {
     console.info('Seeding default posters for GEWIS');

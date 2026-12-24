@@ -7,6 +7,7 @@ const URLS = {
   core: process.env.VITE_CORE_URL ?? 'http://localhost:3000',
   client: 'http://localhost:8081',
   backoffice: 'http://localhost:8080',
+  lightsSimulator: 'http://127.0.0.1:8082',
 };
 
 function sh(cmd: string): string {
@@ -55,6 +56,18 @@ function getApiKey(path: string): string | null {
   }
 }
 
+function getControllerKey(path: string): string | null {
+  if (!existsSync(path)) return null;
+  try {
+    const key = sh(
+      `sqlite3 "${path}" "SELECT key FROM api_key WHERE lightsControllerId IS NOT NULL LIMIT 1"`,
+    );
+    return key ? key.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   console.info('Starting containers...');
   sh('docker compose up -d');
@@ -68,8 +81,9 @@ async function main() {
     sh('docker compose exec -T core pnpm --filter @gewis/aurora-core run seed:gewis');
   }
 
-  console.info('Fetching API key...');
+  console.info('Fetching API keys...');
   const key = await retry(() => getApiKey(CORE_DB), { timeoutMs: 20_000 });
+  const controllerKey = getControllerKey(CORE_DB);
 
   console.info(
     '\n\x1b[32mDevelopment environment ready.\x1b[0m\n' +
@@ -81,12 +95,20 @@ async function main() {
       `\x1b[33mWarning: API key could not be fetched. Using unauthenticated client link.\x1b[0m`,
     );
   }
+  if (!controllerKey) {
+    console.warn(
+      `\x1b[33mWarning: Lights controller API key could not be fetched. Using unauthenticated simulator link.\x1b[0m`,
+    );
+  }
 
   const endpoints = {
     Core: URLS.core,
     Docs: `${URLS.core}/api-docs`,
     Client: key ? `${URLS.client}?key=${key}` : URLS.client,
     Backoffice: URLS.backoffice,
+    'Lights sim': controllerKey
+      ? `${URLS.lightsSimulator}?key=${controllerKey}`
+      : URLS.lightsSimulator,
   };
 
   Object.entries(endpoints).forEach(([name, url]) => {
@@ -96,7 +118,9 @@ async function main() {
 
   await delay(1000);
   await Promise.all(
-    [endpoints.Docs, endpoints.Client, endpoints.Backoffice].map((url) => open(url)),
+    [endpoints.Docs, endpoints.Client, endpoints.Backoffice, endpoints['Lights sim']].map((url) =>
+      open(url),
+    ),
   );
 
   try {

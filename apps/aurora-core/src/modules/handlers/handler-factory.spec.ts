@@ -11,6 +11,10 @@ import HandlerFactory from './handler-factory';
 import SetEffectsHandler from './lights/set-effects-handler';
 import TimeTrailRaceLightsHandler from './lights/time-trail-race-lights-handler';
 
+vi.mock('../../database', () => ({
+  getDataSource: () => ({ getRepository: () => ({}) }),
+}));
+
 const BEAT = { beat: { start: 0, duration: 0.5, confidence: 0.5 } };
 const TRACK = [{ title: 'Song', artists: ['Artist'] }];
 const ORDERS = { orders: [{ number: 1, startTime: new Date(0), timeoutSeconds: 60 }] };

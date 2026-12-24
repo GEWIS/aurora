@@ -21,7 +21,7 @@ describe('runPendingMigrations', () => {
 
   it.each([
     ['synchronize is enabled', { synchronize: true }, undefined],
-    ['the database is sqlite', { type: 'sqlite' }, undefined],
+    ['the database is sqlite', { type: 'better-sqlite3' }, undefined],
     ['TYPEORM_MIGRATIONS_RUN is false', {}, 'false'],
   ])('skips when %s', async (_, options, env) => {
     if (env) process.env.TYPEORM_MIGRATIONS_RUN = env;

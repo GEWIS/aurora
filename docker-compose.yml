@@ -28,7 +28,7 @@ services:
       - NODE_ENV=development
       - PORT=3000
       - TZ=Europe/Amsterdam
-      - TYPEORM_CONNECTION=sqlite
+      - TYPEORM_CONNECTION=better-sqlite3
       - TYPEORM_DATABASE=local.sqlite
       - TYPEORM_SYNCHRONIZE=true
       - TYPEORM_LOGGING=false

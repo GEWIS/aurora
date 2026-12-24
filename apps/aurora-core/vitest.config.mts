@@ -32,7 +32,7 @@ export default defineConfig({
         plugins: [tsconfigPaths({ projects: ['./tsconfig.spec.json'] })],
         test: {
           env: {
-            TYPEORM_CONNECTION: 'sqlite',
+            TYPEORM_CONNECTION: 'better-sqlite3',
             TYPEORM_DATABASE: ':memory:',
             TYPEORM_SYNCHRONIZE: 'true',
             TYPEORM_LOGGING: 'false',

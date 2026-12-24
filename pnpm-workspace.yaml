@@ -1,5 +1,5 @@
 allowBuilds:
-  sqlite3: true
+  better-sqlite3: false
   '@scarf/scarf': true
   '@parcel/watcher': true
   '@swc/core': true

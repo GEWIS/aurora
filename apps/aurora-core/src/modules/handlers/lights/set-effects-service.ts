@@ -48,14 +48,10 @@ export default class SetEffectsService {
     return this.repo.find();
   }
 
-  public async getSinglePredefinedEffect({
-    id,
-    buttonId,
-  }: {
-    id?: number;
-    buttonId?: number;
-  }): Promise<LightsPredefinedEffect | null> {
-    return this.repo.findOne({ where: { id, buttonId } });
+  public async getSinglePredefinedEffect(
+    where: { id: number } | { buttonId: number },
+  ): Promise<LightsPredefinedEffect | null> {
+    return this.repo.findOne({ where });
   }
 
   public async createPredefinedEffect(

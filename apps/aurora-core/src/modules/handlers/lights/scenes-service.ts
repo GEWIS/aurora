@@ -227,7 +227,7 @@ export default class ScenesService {
   public async getScenes(options?: GetLightsSceneOptions): Promise<LightsScene[]> {
     return this.repository.find({
       ...SCENE_RELATIONS,
-      where: { favorite: options?.favorite },
+      where: options?.favorite === undefined ? {} : { favorite: options.favorite },
     });
   }
 

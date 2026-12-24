@@ -19,6 +19,11 @@ See the root [README](../README.md) for the full architecture overview and list 
 The database is automatically synchronised with the application models in development mode (`TYPEORM_SYNCHRONIZE=true`).
 To seed the database with test data, run `pnpm seed:gewis`.
 
+### Upgrading an existing `.env`
+
+SQLite now uses the `better-sqlite3` driver, so `TYPEORM_CONNECTION=sqlite` no longer works.
+Change it to `TYPEORM_CONNECTION=better-sqlite3`; existing database files can be kept.
+
 ## Migrations
 
 On boot, the core checks for pending migrations and runs them when using MySQL/MariaDB with `TYPEORM_SYNCHRONIZE=false`.

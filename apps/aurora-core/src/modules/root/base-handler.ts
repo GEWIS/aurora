@@ -1,9 +1,12 @@
 import { v4 as uuidv4 } from 'uuid';
 import SubscribeEntity from './entities/subscribe-entity';
-import { BeatEvent } from '../events/music-emitter-events';
 import logger from '../../logger';
 import { HANDLER_CLASS_BRAND } from '../server-settings/feature-enabled';
 
+/**
+ * Base class for all handlers. Handlers that should respond to events (e.g. beats or track changes)
+ * subscribe to the corresponding emitter in their constructor.
+ */
 export default abstract class BaseHandler<T extends SubscribeEntity> {
   // Branded marker needed by Feature Flags to check whether a class is a handler
   public static readonly [HANDLER_CLASS_BRAND] = true;
@@ -57,13 +60,6 @@ export default abstract class BaseHandler<T extends SubscribeEntity> {
   public get entities() {
     return this._entities;
   }
-
-  /**
-   * Beat of the currently playing song
-   * @param event Metadata about the beat and the currently playing song.
-   * Only includes information about the future
-   */
-  abstract beat(event: BeatEvent): void;
 
   /**
    * Reset the handler to its initial state

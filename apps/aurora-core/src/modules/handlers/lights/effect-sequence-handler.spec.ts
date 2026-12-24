@@ -146,6 +146,17 @@ describe('EffectSequenceHandler', () => {
     expect(head.toDmx(1).slice(3, 5)).toEqual([85, 127]);
   });
 
+  it('should pass beats from the music emitter to the active effects', async () => {
+    const props = { color: 'red', beatToggle: true };
+    find.mockResolvedValue([trackEffect(group, 0, 5000, 'StaticColor', props)]);
+    await play();
+    expect(outputAfter(0)).toEqual(OFF);
+
+    emitter.emitAudio('beat', { beat: { start: 0, duration: 0.5, confidence: 0.5 } });
+
+    expect(outputAfter(0)).toEqual([255, 0, 0]);
+  });
+
   it('should not change the song position on a beat', async () => {
     find.mockResolvedValue([red(1000, 500)]);
     await play();

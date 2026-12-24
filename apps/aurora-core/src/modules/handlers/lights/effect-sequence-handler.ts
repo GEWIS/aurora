@@ -27,6 +27,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
 
   constructor(private musicEmitter: MusicEmitter) {
     super();
+    musicEmitter.on('beat', this.beat.bind(this));
     musicEmitter.on('change_track', this.changeTrack.bind(this));
     musicEmitter.on('stop', this.stopAudio.bind(this));
   }

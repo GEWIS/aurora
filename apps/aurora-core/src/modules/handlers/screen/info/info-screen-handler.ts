@@ -1,6 +1,6 @@
 import { Namespace } from 'socket.io';
 import BaseScreenHandler from '../../../root/base-screen-handler';
-import { BeatEvent, TrackChangeEvent } from '../../../events/music-emitter-events';
+import { EmitterStore } from '../../../events';
 import { FeatureEnabled, FeatureFlagManager } from '../../../server-settings';
 import logger from '../../../../logger';
 import WeatherService from './weather-service';
@@ -53,8 +53,9 @@ export default class InfoScreenHandler extends BaseScreenHandler {
   /** Last logged failure message per event, to avoid spamming identical errors. */
   private readonly lastPollError = new Map<string, string | null>();
 
-  constructor(socket: Namespace) {
-    super(socket);
+  constructor(socket: Namespace, emitterStore: EmitterStore) {
+    super(socket, emitterStore);
+    this.forwardEvent(emitterStore.musicEmitter, 'change_track');
 
     this.poll('info_weather', 60 * SECOND, () => this.weatherService.getWeather());
     this.poll('info_rainradar', 60 * SECOND, () => this.rainRadarService.getForecast());
@@ -163,13 +164,6 @@ export default class InfoScreenHandler extends BaseScreenHandler {
   public async emitNews(): Promise<void> {
     const data = await this.newsService.getHeadlines();
     this.sendEvent('info_news', data);
-  }
-
-  // The info screen does not react to beats.
-  beat(event: BeatEvent): void {}
-
-  changeTrack(event: TrackChangeEvent[]): void {
-    this.sendEvent('change_track', event);
   }
 
   /**

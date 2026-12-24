@@ -1,5 +1,6 @@
+import { Namespace } from 'socket.io';
 import BaseScreenHandler from '../../../root/base-screen-handler';
-import { TrackChangeEvent } from '../../../events/music-emitter-events';
+import { EmitterStore } from '../../../events';
 import { FeatureEnabled } from '../../../server-settings';
 import { PosterResponse } from './local/poster-service';
 
@@ -16,6 +17,11 @@ export default class StaticPosterHandler extends BaseScreenHandler {
   private activePoster: PosterResponse | null;
 
   private clockVisible = DEFAULT_CLOCK_VISIBLE;
+
+  constructor(socket: Namespace, emitterStore: EmitterStore) {
+    super(socket, emitterStore);
+    this.forwardEvent(emitterStore.musicEmitter, 'change_track');
+  }
 
   getState(): StaticPosterHandlerState {
     return {
@@ -48,12 +54,6 @@ export default class StaticPosterHandler extends BaseScreenHandler {
   setClockVisibility(visible: boolean): void {
     this.clockVisible = visible;
     this.sendEvent(UPDATE_POSTER_EVENT_NAME, this.getState());
-  }
-
-  beat(): void {}
-
-  changeTrack(event: TrackChangeEvent[]): void {
-    this.sendEvent('change_track', event);
   }
 
   reset() {

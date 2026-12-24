@@ -4,6 +4,7 @@ import { RgbColor } from '../../lights/color-definitions';
 import { Wave } from '../../lights/effects/color';
 import TableRotate from '../../lights/effects/movement/table-rotate';
 import logger from '../../../logger';
+import { MusicEmitter } from '../../events';
 import { SimpleBeatGenerator, BeatManager, BeatPriorities } from '../../beats';
 import {
   LightsEffectDirection,
@@ -15,8 +16,8 @@ export default class DevelopEffectsHandler extends EffectsHandler {
 
   private backgroundBeatGenerator: SimpleBeatGenerator | undefined;
 
-  constructor() {
-    super();
+  constructor(musicEmitter: MusicEmitter) {
+    super(musicEmitter);
     this.beatManager = BeatManager.getInstance();
   }
 

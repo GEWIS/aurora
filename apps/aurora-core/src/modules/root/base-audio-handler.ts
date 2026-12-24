@@ -7,7 +7,4 @@ export default abstract class BaseAudioHandler extends BaseHandler<Audio> {
     super();
     musicEmitter.registerAudioHandler(this);
   }
-
-  // Do nothing with incoming beats
-  beat() {}
 }

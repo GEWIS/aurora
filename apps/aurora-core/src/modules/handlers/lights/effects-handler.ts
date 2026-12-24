@@ -1,6 +1,7 @@
 import BaseLightsHandler from '../../lights/base-lights-handler';
 import { LightsGroup } from '../../lights/entities';
 import LightsEffect from '../../lights/effects/lights-effect';
+import { MusicEmitter } from '../../events';
 import { BeatEvent } from '../../events/music-emitter-events';
 import { RgbColor } from '../../lights/color-definitions';
 
@@ -16,6 +17,11 @@ export default abstract class EffectsHandler extends BaseLightsHandler {
    * Assign every group of lights zero or more movement effects
    */
   protected groupMovementEffects: GroupEffectsMap = new Map();
+
+  constructor(musicEmitter: MusicEmitter) {
+    super();
+    musicEmitter.on('beat', this.beat.bind(this));
+  }
 
   // Override entity register function to also populate the groupEffect mapping
   public registerEntity(entity: LightsGroup) {

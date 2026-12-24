@@ -141,11 +141,5 @@ export const GEWIS_LAYOUT: RoomLayout = {
       spacing: 2.23,
       labelPos: { x: 12.08, y: 3.22 },
     },
-    // 2 RGB moving heads. ESTIMATED positions: they are not marked on the floor plan.
-    'Roy MH': {
-      origin: { x: 8.9, y: 3.0 },
-      rotation: 0,
-      spacing: 6.2,
-    },
   },
 };

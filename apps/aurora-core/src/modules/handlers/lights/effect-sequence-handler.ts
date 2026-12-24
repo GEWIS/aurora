@@ -25,7 +25,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
   /** Effects of the current track that have not started yet, ordered by timestamp */
   private upcomingEffects: LightsTrackEffect[] = [];
 
-  constructor(musicEmitter: MusicEmitter) {
+  constructor(private musicEmitter: MusicEmitter) {
     super();
     musicEmitter.on('beat', this.beat.bind(this));
     musicEmitter.on('change_track', this.changeTrack.bind(this));
@@ -42,10 +42,14 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
     this.entities
       .filter((e) => lightsGroupIds.includes(e.id))
       .forEach((group) => {
-        this.activeEffects.push({
-          effect: databaseEffectToObject(group, trackEffect.effect, trackEffect.effectProps),
-          endMs: trackEffect.timestamp + trackEffect.duration,
-        });
+        const effect = databaseEffectToObject(group, trackEffect.effect, trackEffect.effectProps);
+        if (!effect) {
+          logger.error(
+            `Unknown effect "${trackEffect.effect}" in sequence (id: ${trackEffect.id}).`,
+          );
+          return;
+        }
+        this.activeEffects.push({ effect, endMs: trackEffect.timestamp + trackEffect.duration });
       });
   }
 
@@ -114,7 +118,8 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
 
     if (!event.trackURI || !event.startTime) return;
     const { startTime, trackURI } = event;
-    this.currentTrack = event;
+    const track = { ...event };
+    this.currentTrack = track;
 
     getDataSource()
       .getRepository(LightsTrackEffect)
@@ -125,7 +130,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
       })
       .then((sequence) => {
         // The track was stopped or changed again while loading
-        if (this.currentTrack !== event) return;
+        if (this.currentTrack !== track) return;
         this.sequenceStart = startTime;
         this.upcomingEffects = sequence;
       })
@@ -137,6 +142,14 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
    */
   stopAudio(): void {
     this.stopSequence();
+    this.entities.forEach((e) => e.disableStrobe());
+  }
+
+  registerEntity(entity: LightsGroup) {
+    super.registerEntity(entity);
+
+    const track = this.musicEmitter.getCurrentlyPlayingTrack;
+    if (track) this.changeTrack(track);
   }
 
   /**

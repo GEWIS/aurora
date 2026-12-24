@@ -21,21 +21,11 @@ export default class Strobe extends LightsEffect<StrobeProps> {
     super(lightsGroup);
     this.props = props;
 
-    this.lightsGroup.pars.forEach((p) => {
-      p.fixture.enableStrobe(props.durationMs);
-    });
-    this.lightsGroup.movingHeadWheels.forEach((p) => {
-      p.fixture.enableStrobe(props.durationMs);
-    });
-    this.lightsGroup.movingHeadRgbs.forEach((p) => {
-      p.fixture.enableStrobe(props.durationMs);
-    });
+    this.lightsGroup.enableStrobe(props.durationMs);
   }
 
   destroy(): void {
-    this.lightsGroup.pars.forEach((p) => {
-      p.fixture.disableStrobe();
-    });
+    this.lightsGroup.disableStrobe();
   }
 
   beat(): void {}

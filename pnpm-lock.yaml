@@ -295,7 +295,7 @@ importers:
         version: 14.0.3
       connect-typeorm:
         specifier: 2.0.0
-        version: 2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)))
+        version: 2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)))
       cookie-parser:
         specifier: 1.4.7
         version: 1.4.7
@@ -333,8 +333,8 @@ importers:
         specifier: 2.5.0
         version: 2.5.0
       mysql2:
-        specifier: 3.26.6
-        version: 3.26.6(@types/node@22.20.7)
+        specifier: 3.27.0
+        version: 3.27.0(@types/node@22.20.7)
       node-cron:
         specifier: 4.6.0
         version: 4.6.0
@@ -376,7 +376,7 @@ importers:
         version: 7.0.0-rc.0(@hapi/boom@10.0.1)(@hapi/hapi@21.4.11)(@types/express@5.0.6)(@types/koa@2.15.2)(express@5.3.0(supports-color@5.5.0))
       typeorm:
         specifier: 0.3.31
-        version: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
+        version: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
       uuid:
         specifier: 13.0.2
         version: 13.0.2
@@ -588,8 +588,8 @@ packages:
     resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/runtime@7.29.19':
-    resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
+  '@babel/runtime@7.29.20':
+    resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.29.7':
@@ -1174,8 +1174,8 @@ packages:
   '@hapi/ammo@6.0.2':
     resolution: {integrity: sha512-YeVEkur58mIJ2wxIuIDGKDgpiNEmLOGswggGarZu/VORUPLBjOUPiaZSl2oFZGECqt3yPSNFBiHTwOQH51U+vA==}
 
-  '@hapi/b64@6.0.1':
-    resolution: {integrity: sha512-ZvjX4JQReUmBheeCq+S9YavcnMMHWqx3S0jHNXWIM1kQDxB9cyfSycpVvjfrKcIS8Mh5N3hmu/YKo4Iag9g2Kw==}
+  '@hapi/b64@6.0.2':
+    resolution: {integrity: sha512-lH4iev6r94FXL3EeAu65Oj7XyRzYu/dkjdtK+dMXY2jlQVdSEpv95kZBgbolck1ZP5UBPZLVnRzW1TO/hwMVww==}
 
   '@hapi/boom@10.0.1':
     resolution: {integrity: sha512-ERcCZaEjdH3OgSJlyjVk8pHIFeus91CjKP3v+MpgBNp5IvGzP2l/bRiD78nqYcKPaZdbKkK5vDBVPd2ohHBlsA==}
@@ -1195,8 +1195,8 @@ packages:
   '@hapi/catbox@12.1.1':
     resolution: {integrity: sha512-hDqYB1J+R0HtZg4iPH3LEnldoaBsar6bYp0EonBmNQ9t5CO+1CqgCul2ZtFveW1ReA5SQuze9GPSU7/aecERhw==}
 
-  '@hapi/content@6.0.3':
-    resolution: {integrity: sha512-ksXemMNZAwPq/mu1a9TZ7LDUSgMR9sexBgpalF3nrP6SM42ARlnBZs58IS5Ay+o4o7y6tFNXL+rMJkQ5ghvCSw==}
+  '@hapi/content@6.0.4':
+    resolution: {integrity: sha512-fQVQYBxch188bJ+be6MNfHpvy/ItnVVb5CsBdRWZ1m9V3ONinwsEUnaDP5qCevH2oLEUfrdZOVv7SKahR7vzJw==}
 
   '@hapi/cryptiles@6.0.3':
     resolution: {integrity: sha512-r6VKalpbMHz4ci3gFjFysBmhwCg70RpYZy6OkjEpdXzAYnYFX5XsW7n4YMJvuIYpnMwLxGUjK/cBhA7X3JDvXw==}
@@ -1217,6 +1217,9 @@ packages:
 
   '@hapi/hoek@11.0.7':
     resolution: {integrity: sha512-HV5undWkKzcB4RZUusqOpcgxOaq6VOAH7zhhIr2g3G8NF/MlFO75SjOr2NfuSx0Mh40+1FqCkagKLJRykUWoFQ==}
+
+  '@hapi/hoek@11.0.8':
+    resolution: {integrity: sha512-DVGVxcmIa9wtnuFU7MwD+Z5tFvG0R7PWzgsq5D3N6GZmHZBY06QxNJfwlBZHKiKYDUbeSi4ixAc9kTS5D8ODwA==}
 
   '@hapi/iron@7.0.1':
     resolution: {integrity: sha512-tEZnrOujKpS6jLKliyWBl3A9PaE+ppuL/+gkbyPPDb/l2KSKQyH4lhMkVb+sBhwN+qaxxlig01JRqB8dk/mPxQ==}
@@ -4290,8 +4293,8 @@ packages:
     resolution: {integrity: sha512-J/vG0zBCbIKOQFfufSwyXdMrsohyJIUNkrnmo6WZGzoM7tr/lsbfW5b2BvisL6zsyMzK9UxV9L6c7AoFbyXHOA==}
     engines: {node: '>= 0.4'}
 
-  is-core-module@2.18.0:
-    resolution: {integrity: sha512-qyax9fgaKOEC4qK8WZn7Q4IcoZC9RC1O1fFxRcRTq/oMMkWT/uXpqpXa12kzWR409zAt1drYN9N9BO26UmBCmw==}
+  is-core-module@2.19.0:
+    resolution: {integrity: sha512-9RFA8t3DI4yJRmG7MC+rbUmT7pRwW+YdIUdHqSmXgsjNdFNRqqWmlZm8iVxqL6SvuGXFK+MUhGZVPa68KUbZHw==}
     engines: {node: '>= 0.4'}
 
   is-data-view@1.0.2:
@@ -4775,8 +4778,8 @@ packages:
     resolution: {integrity: sha512-BsqOzYGVq49JcW2IzoSAxeKYRevb+dGGPPWleOR8Lrlk4igwxu1/9pwSXlByhCb7MVZDrNJFC0IBP5/O5nLYRw==}
     engines: {node: '>= 10.16.0'}
 
-  mysql2@3.26.6:
-    resolution: {integrity: sha512-Yspjv8EiJ/L5e7F4I/bOGyMBr46WMRlEwouEBQPmZmGoYVwbAPLcgJC8ebULQ9kmTguLoB9YwKWGCTfJeDPg7g==}
+  mysql2@3.27.0:
+    resolution: {integrity: sha512-KpQtTHxL5zxnAgkxeTGxqD7IJozLIXleWLXw814ic07jY/+1N6r2CFjdvzdwGmN8hmKRbkFzWSPigEhpubliLw==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -6541,7 +6544,7 @@ snapshots:
 
   '@babel/runtime@7.29.17': {}
 
-  '@babel/runtime@7.29.19':
+  '@babel/runtime@7.29.20':
     optional: true
 
   '@babel/template@7.29.7':
@@ -7037,7 +7040,7 @@ snapshots:
   '@hapi/accept@6.0.3':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/address@5.1.1':
@@ -7046,23 +7049,23 @@ snapshots:
 
   '@hapi/ammo@6.0.2':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
-  '@hapi/b64@6.0.1':
+  '@hapi/b64@6.0.2':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/boom@10.0.1':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/bounce@3.0.2':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/bourne@3.0.0':
@@ -7071,24 +7074,24 @@ snapshots:
   '@hapi/call@9.0.1':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/catbox-memory@6.0.2':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/catbox@12.1.1':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/podium': 5.0.2
       '@hapi/validate': 2.0.1
     optional: true
 
-  '@hapi/content@6.0.3':
+  '@hapi/content@6.0.4':
     dependencies:
       '@hapi/boom': 10.0.1
     optional: true
@@ -7113,7 +7116,7 @@ snapshots:
       '@hapi/catbox': 12.1.1
       '@hapi/catbox-memory': 6.0.2
       '@hapi/heavy': 8.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/mimos': 7.0.1
       '@hapi/podium': 5.0.2
       '@hapi/shot': 6.0.3
@@ -7128,39 +7131,42 @@ snapshots:
   '@hapi/heavy@8.0.1':
     dependencies:
       '@hapi/boom': 10.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/validate': 2.0.1
     optional: true
 
   '@hapi/hoek@11.0.7': {}
 
+  '@hapi/hoek@11.0.8':
+    optional: true
+
   '@hapi/iron@7.0.1':
     dependencies:
-      '@hapi/b64': 6.0.1
+      '@hapi/b64': 6.0.2
       '@hapi/boom': 10.0.1
       '@hapi/bourne': 3.0.0
       '@hapi/cryptiles': 6.0.3
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/mimos@7.0.1':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       mime-db: 1.54.0
     optional: true
 
   '@hapi/nigel@5.0.1':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/vise': 5.0.1
     optional: true
 
   '@hapi/pez@6.1.4':
     dependencies:
-      '@hapi/b64': 6.0.1
+      '@hapi/b64': 6.0.2
       '@hapi/boom': 10.0.1
-      '@hapi/content': 6.0.3
-      '@hapi/hoek': 11.0.7
+      '@hapi/content': 6.0.4
+      '@hapi/hoek': 11.0.8
       '@hapi/nigel': 5.0.1
     optional: true
 
@@ -7168,21 +7174,21 @@ snapshots:
 
   '@hapi/podium@5.0.2':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/teamwork': 6.0.1
       '@hapi/validate': 2.0.1
     optional: true
 
   '@hapi/shot@6.0.3':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/validate': 2.0.1
     optional: true
 
   '@hapi/somever@4.1.1':
     dependencies:
       '@hapi/bounce': 3.0.2
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/statehood@8.2.3':
@@ -7191,7 +7197,7 @@ snapshots:
       '@hapi/bounce': 3.0.2
       '@hapi/bourne': 3.0.0
       '@hapi/cryptiles': 6.0.3
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/iron': 7.0.1
       '@hapi/validate': 2.0.1
     optional: true
@@ -7200,9 +7206,9 @@ snapshots:
     dependencies:
       '@hapi/boom': 10.0.1
       '@hapi/bourne': 3.0.0
-      '@hapi/content': 6.0.3
+      '@hapi/content': 6.0.4
       '@hapi/file': 3.0.1
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/pez': 6.1.4
       '@hapi/wreck': 18.1.3
     optional: true
@@ -7218,20 +7224,20 @@ snapshots:
 
   '@hapi/validate@2.0.1':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
       '@hapi/topo': 6.0.2
     optional: true
 
   '@hapi/vise@5.0.1':
     dependencies:
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hapi/wreck@18.1.3':
     dependencies:
       '@hapi/boom': 10.0.1
       '@hapi/bourne': 3.0.0
-      '@hapi/hoek': 11.0.7
+      '@hapi/hoek': 11.0.8
     optional: true
 
   '@hey-api/codegen-core@0.9.1':
@@ -9006,7 +9012,7 @@ snapshots:
 
   babel-plugin-macros@3.1.0:
     dependencies:
-      '@babel/runtime': 7.29.19
+      '@babel/runtime': 7.29.20
       cosmiconfig: 7.1.0
       resolve: 1.22.14
     optional: true
@@ -9228,13 +9234,13 @@ snapshots:
 
   confbox@0.3.1: {}
 
-  connect-typeorm@2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))):
+  connect-typeorm@2.0.0(supports-color@5.5.0)(typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))):
     dependencies:
       '@types/debug': 0.0.31
       '@types/express-session': 1.19.0
       debug: 4.4.3(supports-color@5.5.0)
       express-session: 1.19.0
-      typeorm: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
+      typeorm: 0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3))
     transitivePeerDependencies:
       - supports-color
 
@@ -10609,7 +10615,7 @@ snapshots:
     dependencies:
       hasown: 2.0.4
 
-  is-core-module@2.18.0:
+  is-core-module@2.19.0:
     dependencies:
       hasown: 2.0.4
     optional: true
@@ -11052,7 +11058,7 @@ snapshots:
       busboy: 1.6.0
       type-is: 1.6.18
 
-  mysql2@3.26.6(@types/node@22.20.7):
+  mysql2@3.27.0(@types/node@22.20.7):
     dependencies:
       '@types/node': 22.20.7
       aws-ssl-profiles: 1.1.2
@@ -11640,7 +11646,7 @@ snapshots:
   resolve@1.22.14:
     dependencies:
       es-errors: 1.3.0
-      is-core-module: 2.18.0
+      is-core-module: 2.19.0
       path-parse: 1.0.7
       supports-preserve-symlinks-flag: 1.0.0
     optional: true
@@ -12465,7 +12471,7 @@ snapshots:
       possible-typed-array-names: 1.1.0
       reflect.getprototypeof: 1.0.10
 
-  typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.26.6(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)):
+  typeorm@0.3.31(babel-plugin-macros@3.1.0)(mysql2@3.27.0(@types/node@22.20.7))(sqlite3@6.0.1)(supports-color@5.5.0)(ts-node@10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)):
     dependencies:
       '@sqltools/formatter': 1.2.5
       ansis: 4.4.0
@@ -12483,7 +12489,7 @@ snapshots:
       uuid: 11.1.1
       yargs: 17.7.3
     optionalDependencies:
-      mysql2: 3.26.6(@types/node@22.20.7)
+      mysql2: 3.27.0(@types/node@22.20.7)
       sqlite3: 6.0.1
       ts-node: 10.9.2(@swc/core@1.16.20)(@types/node@22.20.7)(typescript@5.9.3)
     transitivePeerDependencies:

@@ -129,7 +129,7 @@ export default async function seedDatabase() {
     finePanChannel: 2,
     tiltChannel: 3,
     fineTiltChannel: 4,
-    basePanValue: 42,
+    basePanValue: 0.25,
     colorRedChannel: 8,
     colorGreenChannel: 9,
     colorBlueChannel: 10,

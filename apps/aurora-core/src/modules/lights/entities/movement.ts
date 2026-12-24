@@ -115,7 +115,7 @@ export default class Movement implements IMovement {
   public setPositionInDmx(values: number[]): number[] {
     values[this.panChannel - 1] = this.channelValues.panChannel;
     if (this.finePanChannel != null) {
-      values[this.finePanChannel] = this.channelValues.finePanChannel || 0;
+      values[this.finePanChannel - 1] = this.channelValues.finePanChannel || 0;
     }
     values[this.tiltChannel - 1] = this.channelValues.tiltChannel;
     if (this.fineTiltChannel != null) {

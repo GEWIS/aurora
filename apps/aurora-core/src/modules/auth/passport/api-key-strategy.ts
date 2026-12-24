@@ -8,15 +8,19 @@ import { ApiKey } from '../entities';
 passport.use(
   'apikey',
   new CustomStrategy(async (req, callback) => {
-    if (!req.body || !req.body.key) {
-      callback(new HttpApiException(HttpStatusCode.BadRequest, 'Missing API Key'), undefined);
+    const key: unknown = req.body?.key;
+    if (typeof key !== 'string' || key === '') {
+      callback(
+        new HttpApiException(HttpStatusCode.BadRequest, 'Missing or invalid API Key'),
+        undefined,
+      );
       return;
     }
 
     const identity = await getDataSource()
       .getRepository(ApiKey)
       .findOne({
-        where: { key: req.body.key },
+        where: { key },
         relations: { audio: true, lightsController: true, screen: true, integrationUser: true },
       });
     if (!identity) {

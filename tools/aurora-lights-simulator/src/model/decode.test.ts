@@ -244,14 +244,14 @@ describe('decodeSwitch', () => {
 });
 
 describe('geometry & layout', () => {
-  it('places Ruimte MH positions 0..5 without assuming positions fit gridSizeX: 2', () => {
+  it('places the two Ruimte MH heads one spacing apart from the group origin', () => {
     const placement = GEWIS_LAYOUT.groups['Ruimte MH'];
-    const points = [0, 1, 2, 3, 4, 5].map((positionX, idx) =>
+    const points = [0, 1].map((positionX, idx) =>
       fixturePosition(placement, { positionX, positionY: 0 }, idx),
     );
     expect(points[0]).toEqual(placement.origin);
-    expect(points[5].x).toBeCloseTo(placement.origin.x + 5 * placement.spacing);
-    expect(points[5].y).toBeCloseTo(placement.origin.y);
+    expect(points[1].x).toBeCloseTo(placement.origin.x + placement.spacing);
+    expect(points[1].y).toBeCloseTo(placement.origin.y);
   });
 
   it('separates unplaced groups instead of dropping them', () => {

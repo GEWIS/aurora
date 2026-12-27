@@ -39,6 +39,24 @@ interface TimeTrailRaceStore {
   startTime?: Date;
 }
 
+const raceListeners = {
+  'race-player-registered': (event: RacePlayerRegisteredEvent) => {
+    useTimeTrailRaceStore().handleRegisterPlayer(event);
+  },
+  'race-player-ready': (event: RacePlayerReadyEvent) => {
+    useTimeTrailRaceStore().handleReady(event);
+  },
+  'race-start': (event: RaceStartedEvent) => {
+    useTimeTrailRaceStore().handleStart(event);
+  },
+  'race-finish': (event: RaceFinishedEvent) => {
+    useTimeTrailRaceStore().handleFinish(event);
+  },
+  'race-scoreboard': (event: RaceScoreboardEvent) => {
+    useTimeTrailRaceStore().handleRevealScore(event);
+  },
+};
+
 export const useTimeTrailRaceStore = defineStore('time-trail-race', {
   state: (): TimeTrailRaceStore => ({
     scoreboard: [],
@@ -216,14 +234,9 @@ export const useTimeTrailRaceStore = defineStore('time-trail-race', {
       await this.getTimeTrailMode();
 
       const socketStore = useSocketStore();
-      socketStore.backofficeSocket?.on(
-        'race-player-registered',
-        this.handleRegisterPlayer.bind(this),
-      );
-      socketStore.backofficeSocket?.on('race-player-ready', this.handleReady.bind(this));
-      socketStore.backofficeSocket?.on('race-player-start', this.handleStart.bind(this));
-      socketStore.backofficeSocket?.on('race-player-finish', this.handleFinish.bind(this));
-      socketStore.backofficeSocket?.on('race-scoreboard', this.handleRevealScore.bind(this));
+      Object.entries(raceListeners).forEach(([event, listener]) => {
+        socketStore.backofficeSocket?.on(event, listener);
+      });
     },
     /**
      * Quit the current session
@@ -241,26 +254,9 @@ export const useTimeTrailRaceStore = defineStore('time-trail-race', {
      */
     destroy() {
       const socketStore = useSocketStore();
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-registered',
-        this.handleRegisterPlayer.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-ready',
-        this.handleReady.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-start',
-        this.handleStart.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-player-finish',
-        this.handleFinish.bind(this),
-      );
-      socketStore.backofficeSocket?.removeListener(
-        'race-scoreboard',
-        this.handleRevealScore.bind(this),
-      );
+      Object.entries(raceListeners).forEach(([event, listener]) => {
+        socketStore.backofficeSocket?.removeListener(event, listener);
+      });
     },
   },
 });

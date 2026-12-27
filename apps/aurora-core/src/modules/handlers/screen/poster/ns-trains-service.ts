@@ -16,6 +16,7 @@ interface NsTrainResponse {
   actualTrack: string;
   product: {
     number: string;
+    lineNumber?: string;
     categoryCode: string;
     shortCategoryName: string;
     longCategoryName: string;
@@ -41,6 +42,7 @@ export interface TrainResponse {
   plannedDateTime: string;
   delay: number;
   trainType: string;
+  lineNumber?: string;
   operator: string;
   cancelled: boolean;
   routeStations: string[];
@@ -82,12 +84,14 @@ export default class NsTrainsService {
       }
 
       const routeStations: string[] = departure.routeStations.map((s) => s.mediumName);
+      const lineNumber = departure.product.lineNumber?.trim();
 
       return {
         direction: departure.direction,
         plannedDateTime: departure.plannedDateTime,
         delay,
         trainType: departure.product.categoryCode,
+        ...(lineNumber ? { lineNumber } : {}),
         operator: departure.product.operatorCode,
         cancelled: departure.cancelled,
         routeStations,

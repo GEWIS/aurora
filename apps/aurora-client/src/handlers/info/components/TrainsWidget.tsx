@@ -53,7 +53,9 @@ export default function TrainsWidget({ trains: initialTrains, settings }: Props)
             <span className={`flex-1 truncate ${train.cancelled ? 'line-through opacity-50' : ''}`}>
               {train.direction}
             </span>
-            <span className="text-white/60 text-lg uppercase">{train.trainType}</span>
+            <span className="text-white/60 text-lg uppercase">
+              {train.lineNumber || train.trainType}
+            </span>
           </div>
         ))}
       </div>

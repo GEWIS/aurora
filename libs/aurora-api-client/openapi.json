@@ -3392,6 +3392,9 @@
 					"trainType": {
 						"type": "string"
 					},
+					"lineNumber": {
+						"type": "string"
+					},
 					"operator": {
 						"type": "string"
 					},

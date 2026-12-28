@@ -35,6 +35,8 @@ const model = computed<MenuItem[]>(() => {
     authStore.isInSecurityGroup('timetrail', 'base') &&
     settingsStore.featureEnabled('TimeTrailRace');
 
+  const showTills = authStore.isInSecurityGroup('tills', 'base') && settingsStore.tillsEnabled;
+
   const showEffects = authStore.isInSecurityGroup('effects', 'base');
   const showScenes = authStore.isInSecurityGroup('scenes', 'base');
   const showFixtures = authStore.isInSecurityGroup('handler', 'base');
@@ -92,6 +94,10 @@ const model = computed<MenuItem[]>(() => {
         },
         showCenturion && { label: 'Centurion', icon: 'pi pi-fw pi-crown', to: '/modes/centurion' },
       ].filter(Boolean),
+    },
+    showTills && {
+      label: 'SudoSOS',
+      items: [{ label: 'Tills', icon: 'pi pi-fw pi-shop', to: '/tills' }],
     },
     (showSettings || showTimedEvents || showSpotifySettings || showIntegrationUsers) && {
       label: 'Settings',

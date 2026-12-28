@@ -28,11 +28,12 @@ import type {
   LightsControllerResponse,
   PartialRecordSocketioNamespacesString,
   ScreenResponse,
+  TillResponse,
 } from '@gewis/aurora-api-client';
 import type { Status } from '@/stores/status.store';
 
 const props = defineProps<{
-  subscriber: AudioResponse | ScreenResponse | LightsControllerResponse;
+  subscriber: AudioResponse | ScreenResponse | LightsControllerResponse | TillResponse;
   status: Status | undefined;
 }>();
 

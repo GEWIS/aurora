@@ -19,6 +19,10 @@ See the root [README](../README.md) for the full architecture overview and list 
 
 The API client is automatically generated during `pnpm install` or `pnpm dev` (turbo runs the `sync` task).
 
+## SudoSOS tills
+
+The page `/till` shows the SudoSOS point of sale (POS) on a till. Open `http://localhost:8081/till?key=KEY_HERE` once to register the machine; after that, `/till` is enough. The page remembers the POS address, so a till also starts when the core is down. See [the root README](../../README.md#sudosos-tills) for the settings.
+
 ## Deployment
 
 Deployment is handled by Docker Compose from the monorepo root alongside Aurora Core.

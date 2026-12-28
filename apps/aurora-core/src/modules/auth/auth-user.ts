@@ -12,6 +12,7 @@ interface AuthUser {
   audioId?: number;
   lightsControllerId?: number;
   screenId?: number;
+  tillId?: number;
   integrationUserId?: number;
 }
 

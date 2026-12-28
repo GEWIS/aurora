@@ -33,6 +33,7 @@ export interface ISecurityGroups {
   screenFilter: ISecuritySections;
   borrelMode: ISecuritySections;
   integrationUsers: ISecuritySections;
+  tills: ISecuritySections;
 }
 
 /**
@@ -58,6 +59,7 @@ const allSecurityGroups = [
 /**
  * Excludes INTEGRATION_USER on purpose: integration keys only get in through an
  * endpoint's own INTEGRATION scope, not through their role.
+ * Excludes TILL_SUBSCRIBER on purpose: a till only needs its own endpoint.
  */
 const allSecuritySubscriberGroups = [
   SecurityGroup.ADMIN,
@@ -180,6 +182,11 @@ export const securityGroups = {
   },
   integrationUsers: {
     privileged: [SecurityGroup.ADMIN],
+  },
+  tills: {
+    base: allSecurityGroups,
+    privileged: [SecurityGroup.ADMIN],
+    subscriber: [SecurityGroup.TILL_SUBSCRIBER],
   },
 };
 

@@ -79,27 +79,16 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
   }
 
   /**
-   * Whether we should start a new tick
-   * @private
-   */
-  private shouldStartNewCycle(): boolean {
-    const now = new Date();
-    const ms = now.getTime() - this.cycleStartTick.getTime();
-    return ms > (this.props.cycleTime || DEFAULT_CYCLE_TIME);
-  }
-
-  /**
    * Have a subset of fixtures start a new pulse, if they are not pulsing already
    * @private
    */
   private startNewCycle(): void {
-    this.cycleStartTick = new Date();
-
+    const now = new Date();
     const candidateFixtureIndices = this.progressions
       .map((p, i) => i)
       .filter((i) => {
         const p = this.progressions[i];
-        return !p || p.getProgression(this.cycleStartTick) >= 1;
+        return !p || p.getProgression(now) >= 1;
       });
 
     let nrFixturesToStart = this.progressions.length * (this.props.ratio ?? DEFAULT_RATIO);
@@ -195,11 +184,13 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
   }
 
   tick(): LightsGroup {
-    if (this.shouldStartNewCycle()) {
+    const tick = new Date();
+    const cycleTime = this.props.cycleTime || DEFAULT_CYCLE_TIME;
+    const elapsed = tick.getTime() - this.cycleStartTick.getTime();
+    if (elapsed >= cycleTime) {
+      this.cycleStartTick = new Date(tick.getTime() - (elapsed % cycleTime));
       this.startNewCycle();
     }
-
-    const tick = new Date();
 
     [...this.lightsGroup.pars, ...this.lightsGroup.movingHeadRgbs].forEach((f, i) => {
       const progressionStrategy = this.progressions[i];

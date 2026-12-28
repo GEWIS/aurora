@@ -20,6 +20,7 @@ import EffectProgressionStrategy from '../progression-strategies/effect-progress
 import LightsGroupFixture from '../../entities/lights-group-fixture';
 import EffectProgressionMapFactory from '../progression-strategies/mappers/effect-progression-map-factory';
 import { RgbColor } from '../../color-definitions';
+import { LightsEffectDirection } from '../lights-effect-pattern';
 
 export interface BeatFadeOutProps extends BaseLightsEffectProps, BaseLightsEffectProgressionProps {
   /**
@@ -36,7 +37,7 @@ export interface BeatFadeOutProps extends BaseLightsEffectProps, BaseLightsEffec
   nrBlacks?: number;
 
   /**
-   * Amount of time it takes before the lights switch to the next state (in ms). If undefined,
+   * Amount of time it takes to go through all states once (in ms). If undefined,
    * beats will be used for switching states
    * @isInt
    * @minimum 0
@@ -80,10 +81,6 @@ export default class BeatFadeOut extends LightsEffect<BeatFadeOutProps> {
     this.nrSteps = nrSteps;
     this.nrPhases = nrPhases;
     this.props = props;
-
-    if (this.props.customCycleTime) {
-      this.beatLength = this.props.customCycleTime;
-    }
   }
 
   /**
@@ -128,22 +125,26 @@ export default class BeatFadeOut extends LightsEffect<BeatFadeOutProps> {
     ]
       .sort((a, b) => a.positionX - b.positionX)
       .forEach((p, i) => {
-        const { enableFade } = this.props;
-        const beatProgression = enableFade
-          ? Math.max(1 - (new Date().getTime() - this.lastBeat) / this.beatLength, 0)
-          : 1;
+        const { colors, customCycleTime, direction, enableFade } = this.props;
+        const position = this.getProgression(new Date(), p) * this.nrPhases;
+        const phase = Math.round(position);
+        // The last phase wraps around to the first
+        const index = (phase % this.nrPhases) % this.nrSteps;
 
-        const { colors } = this.props;
-        const progression = this.getProgression(new Date(), p);
-
-        const phase = Math.round(progression * this.nrPhases);
-        const index = phase % this.nrSteps;
+        let brightness = 1;
+        if (enableFade && customCycleTime) {
+          // The position decreases over time, unless the direction is backwards
+          const offset = position - phase;
+          brightness = 0.5 + (direction === LightsEffectDirection.BACKWARDS ? -offset : offset);
+        } else if (enableFade) {
+          brightness = Math.max(1 - (new Date().getTime() - this.lastBeat) / this.beatLength, 0);
+        }
 
         const color = colors[index];
         if (color == null) {
           p.fixture.resetColor();
         } else {
-          p.fixture.setBrightness(beatProgression);
+          p.fixture.setBrightness(brightness);
           p.fixture.setColor(color);
         }
 

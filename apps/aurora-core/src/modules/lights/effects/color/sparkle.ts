@@ -45,7 +45,7 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
 
   private colorIndices: number[];
 
-  private previousTick = new Date();
+  private cycleStartTick = new Date();
 
   /**
    * @param lightsGroup The group of lights this effect will be applied to
@@ -88,7 +88,6 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
         this.beats[i] = new Date();
       }
     });
-    this.previousTick = new Date();
   }
 
   destroy(): void {
@@ -113,7 +112,10 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
     const cycleTime = propsCycleTime ?? DEFAULT_CYCLE_TIME;
 
     // Turn on some lights according to the ratio if we have reached the time
-    if (cycleTime > 0 && new Date().getTime() - this.previousTick.getTime() >= cycleTime) {
+    const now = new Date().getTime();
+    const elapsed = now - this.cycleStartTick.getTime();
+    if (cycleTime > 0 && elapsed >= cycleTime) {
+      this.cycleStartTick = new Date(now - (elapsed % cycleTime));
       this.enableLights();
     }
 

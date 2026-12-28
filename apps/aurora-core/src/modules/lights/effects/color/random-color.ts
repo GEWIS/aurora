@@ -87,11 +87,11 @@ export default class RandomColor extends LightsEffect<RandomColorProps> {
   tick(): LightsGroup {
     super.tick();
 
-    if (
-      this.props.customCycleTime &&
-      new Date().getTime() - this.startTick.getTime() > this.props.customCycleTime
-    ) {
-      this.startTick = new Date();
+    const { customCycleTime } = this.props;
+    const now = new Date().getTime();
+    const elapsed = now - this.startTick.getTime();
+    if (customCycleTime && elapsed >= customCycleTime) {
+      this.startTick = new Date(now - (elapsed % customCycleTime));
       this.assignNewColorPermutation();
     }
 

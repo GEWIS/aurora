@@ -5550,7 +5550,7 @@
 					"customCycleTime": {
 						"type": "integer",
 						"format": "int32",
-						"description": "Amount of time it takes before the lights switch to the next state (in ms). If undefined,\nbeats will be used for switching states",
+						"description": "Amount of time it takes to go through all states once (in ms). If undefined,\nbeats will be used for switching states",
 						"minimum": 0
 					}
 				},

@@ -40,4 +40,26 @@ describe('BackgroundPulse', () => {
   it('only shows the background color when the ratio is 0', () => {
     expect(countShownColors(0)).toBe(1);
   });
+
+  it('does not fall behind its cycle time', () => {
+    const setCustomColor = vi.fn<(color: { blueChannel: number }) => void>();
+    const lightsGroup = {
+      pars: [{ fixture: { setCustomColor, color: { canShowFullColor: () => true } } }],
+      movingHeadRgbs: [],
+    } as unknown as LightsGroup;
+
+    const effect = BackgroundPulse.build({
+      colors: [RgbColor.RED, RgbColor.BLUE],
+      ratio: 1,
+      cycleTime: 500,
+      pulseDuration: 58,
+    })(lightsGroup);
+    for (let ms = 0; ms < 60_500; ms += 29) {
+      effect.tick();
+      vi.advanceTimersByTime(29);
+    }
+
+    const pulses = setCustomColor.mock.calls.filter(([color]) => color.blueChannel > 0);
+    expect(pulses).toHaveLength(120);
+  });
 });

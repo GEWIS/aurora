@@ -3,7 +3,7 @@ import { LightsGroup } from '../../entities';
 import EffectProgressionStrategy from './effect-progression-strategy';
 
 export default class EffectProgressionTickStrategy extends EffectProgressionStrategy {
-  private cycleStartTick: Date = new Date();
+  private readonly startTick: Date = new Date();
 
   constructor(
     private cycleTime: number,
@@ -13,15 +13,10 @@ export default class EffectProgressionTickStrategy extends EffectProgressionStra
   }
 
   getProgression(currentTick: Date): number {
-    return Math.min(1, (currentTick.getTime() - this.cycleStartTick.getTime()) / this.cycleTime);
+    const cycles = (currentTick.getTime() - this.startTick.getTime()) / this.cycleTime;
+    return this.singleCycle ? Math.min(1, cycles) : cycles % 1;
   }
 
-  tick(): void {
-    const currentTick = new Date();
-    const progression = this.getProgression(currentTick);
-    if (progression >= 1 && !this.singleCycle) {
-      this.cycleStartTick = currentTick;
-    }
-  }
+  tick(): void {}
   beat(event: BeatEvent): void {}
 }

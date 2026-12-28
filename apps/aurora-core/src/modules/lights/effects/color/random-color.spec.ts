@@ -39,4 +39,27 @@ describe('RandomColor', () => {
     const switches = colors.filter((color, i) => i > 0 && color !== colors[i - 1]);
     expect(switches).toHaveLength(120);
   });
+
+  it('switches at the same moments when joined halfway', () => {
+    const setColor = vi.fn<(color: RgbColor) => void>();
+    const lightsGroup = {
+      pars: [{ fixture: { setColor } }, { fixture: { setColor: vi.fn() } }],
+      movingHeadRgbs: [],
+    } as unknown as LightsGroup;
+    const effect = RandomColor.build({
+      colors: [RgbColor.RED, RgbColor.BLUE],
+      customCycleTime: 500,
+    })(lightsGroup);
+
+    effect.startAt(new Date(Date.now() - 1300));
+    effect.tick();
+    vi.advanceTimersByTime(199);
+    effect.tick();
+    vi.advanceTimersByTime(1);
+    effect.tick();
+
+    const [joined, before, after] = setColor.mock.calls.map(([color]) => color);
+    expect(before).toBe(joined);
+    expect(after).not.toBe(joined);
+  });
 });

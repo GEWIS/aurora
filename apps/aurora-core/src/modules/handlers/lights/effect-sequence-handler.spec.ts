@@ -216,6 +216,53 @@ describe('EffectSequenceHandler', () => {
     expect(outputAfter(3000)).toEqual(OFF);
   });
 
+  it.each([
+    ['StaticColor', { color: 'red', dimTimeMs: 5000 }],
+    ['StaticColor', { color: 'red', brightenTimeMs: 5000 }],
+    ['SingleFlood', { color: 'red', dimMilliseconds: 5000 }],
+    ['Wave', { colors: ['red'], cycleTime: 4000 }],
+    ['Wave', { colors: ['red'], cycleTime: 7000, singleWave: true }],
+    ['BeatFadeOut', { colors: ['red', 'green'], enableFade: true, customCycleTime: 7000 }],
+    ['ClassicRotate', {}],
+    ['SearchLight', { cycleTime: 7000 }],
+    ['TableRotate', {}],
+    ['ZigZag', {}],
+  ])('should let a lights group join halfway through a %s with %o', async (effect, props) => {
+    Object.assign(group, { gridSizeX: 4, gridSizeY: 4 });
+    [...group.pars, ...group.movingHeadRgbs].forEach((f, i) =>
+      Object.assign(f, { positionX: i, positionY: i }),
+    );
+    find.mockImplementation(async () => [trackEffect(group, 1000, 6000, effect, props)]);
+    const output = () => [par.toDmx(1), head.toDmx(1)];
+    await play();
+    outputAfter(1000);
+    const start = output();
+    outputAfter(3100);
+    const halfway = output();
+    expect(halfway).not.toEqual(start);
+
+    handler.removeEntity(group);
+    handler.registerEntity(group);
+    await vi.advanceTimersByTimeAsync(0);
+    outputAfter(0);
+
+    expect(output()).toEqual(halfway);
+  });
+
+  it('should continue a fade at the current position when resuming', async () => {
+    const props = { color: 'red', dimTimeMs: 4000 };
+    find.mockImplementation(async () => [trackEffect(group, 1000, 4000, 'StaticColor', props)]);
+    await play();
+    outputAfter(1500);
+    emitter.emitSpotify('stop');
+    vi.advanceTimersByTime(10_000);
+
+    await play(3000);
+
+    expect(outputAfter(0)[0] / 255).toBeCloseTo(0.5, 1);
+    expect(outputAfter(1900)[0] / 255).toBeLessThan(0.05);
+  });
+
   it('should not start a sequence for a lights group that is added after the music stopped', async () => {
     handler.removeEntity(group);
     find.mockResolvedValue([red(0, 5000)]);
@@ -268,6 +315,37 @@ describe('EffectSequenceHandler', () => {
     expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([false, false]);
   });
 
+  it('should only strobe for the remaining duration when joined halfway', async () => {
+    find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
+    await play(2500);
+    outputAfter(0);
+
+    vi.advanceTimersByTime(499);
+    expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([true, true]);
+    vi.advanceTimersByTime(1);
+    expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([false, false]);
+  });
+
+  it.each([3000, 4000])(
+    'should not strobe when joined at %i ms, after its duration',
+    async (position) => {
+      find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
+      await play(position);
+      outputAfter(0);
+
+      expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([false, false]);
+    },
+  );
+
+  it('should keep strobing without duration when joined halfway', async () => {
+    find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', {})]);
+    await play(3000);
+    outputAfter(0);
+    outputAfter(2999);
+
+    expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([true, true]);
+  });
+
   it('should stop a strobe without duration when the music stops', async () => {
     find.mockResolvedValue([trackEffect(group, 0, 5000, 'Strobe', {})]);
     await play();
@@ -276,6 +354,53 @@ describe('EffectSequenceHandler', () => {
     emitter.emitSpotify('stop');
 
     expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([false, false]);
+  });
+
+  it('should stop a strobe without duration when its lights group is removed', async () => {
+    find.mockResolvedValue([trackEffect(group, 0, 5000, 'Strobe', {})]);
+    await play();
+    outputAfter(0);
+
+    handler.removeEntity(group);
+
+    expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([false, false]);
+  });
+
+  it('should only end the effects of the lights group that is removed', async () => {
+    const otherPar = Object.assign(new LightsPar(), {
+      nrChannels: 3,
+      color: rgb(),
+      shutterOptions: [],
+    });
+    const other = Object.assign(new LightsGroup(), {
+      id: 2,
+      pars: [Object.assign(new LightsGroupPars(), { firstChannel: 33, fixture: otherPar })],
+      movingHeadRgbs: [],
+      movingHeadWheels: [],
+    });
+    vi.spyOn(other, 'save').mockResolvedValue(other);
+    handler.registerEntity(other);
+    const both = [red(0, 2000), red(3000, 2000)];
+    both.forEach((e) => (e.lightGroups = [group, other]));
+    find.mockResolvedValue(both);
+    await play();
+    expect(outputAfter(100)).toEqual([255, 0, 0]);
+
+    // Lights groups are loaded from the database again when they switch handlers
+    const copy = Object.assign(new LightsGroup(), {
+      id: group.id,
+      pars: [],
+      movingHeadRgbs: [],
+      movingHeadWheels: [],
+    });
+    handler.removeEntity(copy);
+
+    expect(outputAfter(0)).toEqual(OFF);
+    expect(otherPar.toDmx(1)).toEqual([255, 0, 0]);
+    outputAfter(1900);
+    expect(otherPar.toDmx(1)).toEqual(OFF);
+    expect(outputAfter(1000)).toEqual(OFF);
+    expect(otherPar.toDmx(1)).toEqual([255, 0, 0]);
   });
 
   it('should keep a fixed position when an overlapping movement ends', async () => {

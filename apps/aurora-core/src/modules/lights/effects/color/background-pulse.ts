@@ -80,10 +80,10 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
 
   /**
    * Have a subset of fixtures start a new pulse, if they are not pulsing already
+   * @param now
    * @private
    */
-  private startNewCycle(): void {
-    const now = new Date();
+  private startNewCycle(now: Date): void {
     const candidateFixtureIndices = this.progressions
       .map((p, i) => i)
       .filter((i) => {
@@ -102,13 +102,30 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
     const fixtureIndicesPermutation = candidateFixtureIndices.sort(() => Math.random() - 0.5);
     const fixturesToStart = fixtureIndicesPermutation.slice(0, nrFixturesToStart);
     fixturesToStart.forEach((i) => {
-      this.progressions[i] = new EffectProgressionTickStrategy(
+      const progression = new EffectProgressionTickStrategy(
         this.props.pulseDuration || DEFAULT_PULSE_DURATION,
         true,
       );
+      progression.startAt(now);
+      this.progressions[i] = progression;
       // Next color. Note that the first color is always the background color
       this.colorIndices[i] = (this.colorIndices[i] + 1) % (this.props.colors.length - 1);
     });
+  }
+
+  /**
+   * Also run the cycles since the start time, because their pulses can still be visible
+   * @param startTime
+   */
+  startAt(startTime: Date): void {
+    this.cycleStartTick = startTime;
+    const cycleTime = this.props.cycleTime || DEFAULT_CYCLE_TIME;
+
+    const now = Date.now();
+    for (let ms = startTime.getTime() + cycleTime; ms <= now; ms += cycleTime) {
+      this.cycleStartTick = new Date(ms);
+      this.startNewCycle(this.cycleStartTick);
+    }
   }
 
   /**
@@ -189,7 +206,7 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
     const elapsed = tick.getTime() - this.cycleStartTick.getTime();
     if (elapsed >= cycleTime) {
       this.cycleStartTick = new Date(tick.getTime() - (elapsed % cycleTime));
-      this.startNewCycle();
+      this.startNewCycle(tick);
     }
 
     [...this.lightsGroup.pars, ...this.lightsGroup.movingHeadRgbs].forEach((f, i) => {

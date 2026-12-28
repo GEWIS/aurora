@@ -69,6 +69,10 @@ export default class StaticColor extends LightsEffect<StaticColorProps> {
     this.props.color = colors[0];
   }
 
+  startAt(startTime: Date): void {
+    this.cycleStartTick = startTime;
+  }
+
   beat(): void {
     if (!this.props.beatToggle) return;
 

@@ -78,6 +78,15 @@ export default abstract class LightsEffect<P = {}> {
   public setColors(colors: RgbColor[]): void {}
 
   /**
+   * Set when the effect started, if that is not the moment it was created.
+   * Intended to be overriden by any effect that keeps its own timer
+   * @param startTime
+   */
+  public startAt(startTime: Date): void {
+    this.progressionStrategy?.startAt(startTime);
+  }
+
+  /**
    * Clean up effect when it is destroyed
    */
   abstract destroy(): void;

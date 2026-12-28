@@ -70,6 +70,10 @@ export default class RandomColor extends LightsEffect<RandomColorProps> {
     this.props.colors = colors;
   }
 
+  startAt(startTime: Date): void {
+    this.startTick = startTime;
+  }
+
   destroy() {
     this.lightsGroup.fixtures.forEach((f) => {
       f.fixture.resetColor();

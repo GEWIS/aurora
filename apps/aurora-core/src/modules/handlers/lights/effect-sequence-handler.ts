@@ -49,6 +49,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
           );
           return;
         }
+        effect.startAt(new Date(this.sequenceStart.getTime() + trackEffect.timestamp));
         this.activeEffects.push({ effect, endMs: trackEffect.timestamp + trackEffect.duration });
       });
   }
@@ -153,10 +154,16 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
   }
 
   /**
-   * Override removeEntity function to stop the sequence when no entities are left
-   * @param entity
+   * Override removeEntity function to end the entity's effects, and to stop the sequence when
+   * no entities are left
+   * @param entity Possibly another copy of the lights group than the registered one
    */
   removeEntity(entity: LightsGroup) {
+    this.activeEffects = this.activeEffects.filter(({ effect }) => {
+      if (effect.lightsGroup.id !== entity.id) return true;
+      effect.destroy();
+      return false;
+    });
     super.removeEntity(entity);
 
     if (this.entities.length === 0) {

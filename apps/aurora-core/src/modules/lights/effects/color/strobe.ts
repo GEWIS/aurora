@@ -24,6 +24,17 @@ export default class Strobe extends LightsEffect<StrobeProps> {
     this.lightsGroup.enableStrobe(props.durationMs);
   }
 
+  startAt(startTime: Date): void {
+    if (!this.props.durationMs) return;
+
+    const remainingMs = startTime.getTime() + this.props.durationMs - Date.now();
+    if (remainingMs > 0) {
+      this.lightsGroup.enableStrobe(remainingMs);
+    } else {
+      this.lightsGroup.disableStrobe();
+    }
+  }
+
   destroy(): void {
     this.lightsGroup.disableStrobe();
   }

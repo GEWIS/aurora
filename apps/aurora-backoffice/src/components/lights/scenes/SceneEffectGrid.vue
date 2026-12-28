@@ -249,7 +249,11 @@
       </div>
     </div>
     <template #footer>
-      <Button label="Done" @click="closeCell()" />
+      <Button
+        :disabled="!!editingCell && !isCellValid(editingCell)"
+        label="Done"
+        @click="closeCell()"
+      />
     </template>
   </Dialog>
 </template>

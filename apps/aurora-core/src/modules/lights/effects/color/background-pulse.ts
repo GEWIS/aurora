@@ -102,7 +102,7 @@ export default class BackgroundPulse extends LightsEffect<BackgroundPulseProps> 
         return !p || p.getProgression(this.cycleStartTick) >= 1;
       });
 
-    let nrFixturesToStart = this.progressions.length * (this.props.ratio || DEFAULT_RATIO);
+    let nrFixturesToStart = this.progressions.length * (this.props.ratio ?? DEFAULT_RATIO);
     const extraFixture = nrFixturesToStart % 1 > Math.random();
     if (extraFixture) {
       nrFixturesToStart = Math.ceil(nrFixturesToStart);

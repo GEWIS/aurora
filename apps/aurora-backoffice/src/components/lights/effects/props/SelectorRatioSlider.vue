@@ -4,10 +4,11 @@
       <InputNumber
         class="w-full"
         :input-id="inputId"
+        :invalid="invalid"
         :max-fraction-digits="2"
         :min-fraction-digits="0"
-        :model-value="value"
-        @update:model-value="(newValue) => newValue != null && onChange(newValue)"
+        :model-value="draft"
+        @update:model-value="(newValue) => onChange(newValue)"
       />
       <label :for="inputId">{{ name }}</label>
     </FloatLabel>
@@ -19,11 +20,13 @@
       :step="step"
       @change="(newValue) => onChange(newValue as number)"
     />
+    <small v-if="invalid" class="text-red-500">Enter a value from {{ min }} to {{ max }}</small>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
+import { reportInvalidField } from '@/utils/invalidFields';
 
 const props = defineProps<{
   value: number;
@@ -41,14 +44,25 @@ const emit = defineEmits<{
 // The same effect settings can be shown multiple times on a page (e.g. in a scene)
 const inputId = `${props.id}-${useId()}`;
 
-const onChange = (newValue: number) => {
-  if (newValue < props.min) {
-    emit('update', props.min);
-  } else if (newValue > props.max) {
-    emit('update', props.max);
-  } else {
-    emit('update', newValue);
-  }
+const draft = ref<number | null>(props.value);
+watch(
+  () => props.value,
+  (value) => (draft.value = value),
+);
+
+// A saved value outside the range stays valid until it is edited
+const invalid = computed(
+  () =>
+    draft.value !== props.value &&
+    (draft.value === null || draft.value < props.min || draft.value > props.max),
+);
+reportInvalidField(inputId, invalid);
+
+const onChange = (newValue: number | null) => {
+  draft.value = newValue;
+  // InputNumber also emits on blur when nothing was typed
+  if (newValue === null || invalid.value || newValue === props.value) return;
+  emit('update', newValue);
 };
 </script>
 

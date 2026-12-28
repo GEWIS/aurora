@@ -43,7 +43,7 @@ const DEFAULT_CYCLE_TIME = 2000;
 
 export default class Wave extends LightsEffect<WaveProps> {
   constructor(lightsGroup: LightsGroup, props: WaveProps) {
-    const cycleTime = props.cycleTime ?? DEFAULT_CYCLE_TIME;
+    const cycleTime = props.cycleTime || DEFAULT_CYCLE_TIME;
     super(
       lightsGroup,
       new EffectProgressionTickStrategy(cycleTime, props.singleWave),

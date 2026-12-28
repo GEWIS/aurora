@@ -1,15 +1,16 @@
 <template>
-  <SelectorLightsColor v-if="showColors" v-model="colors" />
-  <SelectorBoolean id="addBlacks" v-model="addBlacks" name="Add blacks" />
+  <SelectorLightsColor v-if="showColors" v-model="settings.colors" />
+  <SelectorBoolean
+    id="addBlacks"
+    :model-value="(settings.nrBlacks ?? 0) > 0"
+    name="Add blacks"
+    @update:model-value="(newVal) => (settings.nrBlacks = newVal ? 1 : 0)"
+  />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
-import {
-  ColorEffectsRandomColor,
-  type RandomColorCreateParams,
-  RgbColor,
-} from '@gewis/aurora-api-client';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
+import { ColorEffectsRandomColor, type RandomColorCreateParams } from '@gewis/aurora-api-client';
 import SelectorLightsColor from '@/components/lights/effects/props/SelectorLightsColor.vue';
 import SelectorBoolean from '@/components/lights/effects/props/SelectorBoolean.vue';
 
@@ -22,21 +23,19 @@ const emit = defineEmits<{
   'update:modelValue': [modelValue: RandomColorCreateParams];
 }>();
 
-const colors = ref<RgbColor[]>(props.defaultModelValue?.props.colors || []);
-const addBlacks = ref<boolean>(props.defaultModelValue?.props.nrBlacks !== 0 || false);
+const settings = shallowReactive<RandomColorCreateParams['props']>({
+  colors: [],
+  ...toRaw(props.defaultModelValue?.props),
+});
 
 const handleChange = () => {
-  const payload: RandomColorCreateParams = {
+  emit('update:modelValue', {
     type: ColorEffectsRandomColor.RANDOM_COLOR,
-    props: {
-      colors: colors.value,
-      nrBlacks: addBlacks.value ? 1 : 0,
-    },
-  };
-  emit('update:modelValue', payload);
+    props: { ...settings },
+  });
 };
 
-watch([colors, addBlacks], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

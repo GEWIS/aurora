@@ -1,19 +1,34 @@
 <template>
-  <SelectorLightsColor v-if="showColors" v-model="colors" />
-  <SelectorPattern v-model="pattern" />
-  <SelectorDirection v-model="direction" />
-  <SelectorBoolean id="enableFade" v-model="enableFade" name="Enable fade" />
-  <SelectorBoolean id="addBlacks" v-model="addBlacks" name="Add blacks" />
+  <SelectorLightsColor v-if="showColors" v-model="settings.colors" />
+  <SelectorPattern
+    :model-value="settings.pattern ?? LightsEffectPattern.HORIZONTAL"
+    @update:model-value="(newVal) => (settings.pattern = newVal)"
+  />
+  <SelectorDirection
+    :model-value="settings.direction ?? LightsEffectDirection.FORWARDS"
+    @update:model-value="(newVal) => (settings.direction = newVal)"
+  />
+  <SelectorBoolean
+    id="enableFade"
+    :model-value="settings.enableFade ?? false"
+    name="Enable fade"
+    @update:model-value="(newVal) => (settings.enableFade = newVal)"
+  />
+  <SelectorBoolean
+    id="addBlacks"
+    :model-value="(settings.nrBlacks ?? 0) > 0"
+    name="Add blacks"
+    @update:model-value="(newVal) => (settings.nrBlacks = newVal ? 1 : 0)"
+  />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
 import {
   type BeatFadeOutCreateParams,
   ColorEffectsBeatFadeOut,
   LightsEffectDirection,
   LightsEffectPattern,
-  RgbColor,
 } from '@gewis/aurora-api-client';
 import SelectorLightsColor from '@/components/lights/effects/props/SelectorLightsColor.vue';
 import SelectorBoolean from '@/components/lights/effects/props/SelectorBoolean.vue';
@@ -29,31 +44,19 @@ const emit = defineEmits<{
   'update:modelValue': [modelValue: BeatFadeOutCreateParams];
 }>();
 
-const colors = ref<RgbColor[]>(props.defaultModelValue?.props.colors || []);
-const enableFade = ref<boolean>(props.defaultModelValue?.props.enableFade || false);
-const addBlacks = ref<boolean>(props.defaultModelValue?.props.nrBlacks !== 0 || false);
-const pattern = ref<LightsEffectPattern>(
-  props.defaultModelValue?.props.pattern || LightsEffectPattern.HORIZONTAL,
-);
-const direction = ref<LightsEffectDirection>(
-  props.defaultModelValue?.props.direction || LightsEffectDirection.FORWARDS,
-);
+const settings = shallowReactive<BeatFadeOutCreateParams['props']>({
+  colors: [],
+  ...toRaw(props.defaultModelValue?.props),
+});
 
 const handleChange = () => {
-  const payload: BeatFadeOutCreateParams = {
+  emit('update:modelValue', {
     type: ColorEffectsBeatFadeOut.BEAT_FADE_OUT,
-    props: {
-      colors: colors.value,
-      enableFade: enableFade.value,
-      nrBlacks: addBlacks.value ? 1 : 0,
-      pattern: pattern.value,
-      direction: direction.value,
-    },
-  };
-  emit('update:modelValue', payload);
+    props: { ...settings },
+  });
 };
 
-watch([colors, enableFade, addBlacks, pattern, direction], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

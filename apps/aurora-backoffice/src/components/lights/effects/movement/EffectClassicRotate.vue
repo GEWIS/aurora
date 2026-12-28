@@ -5,8 +5,8 @@
     :min="5000"
     name="Cycle time (in ms)"
     :step="1000"
-    :value="cycleTime"
-    @update="(newVal: number) => (cycleTime = newVal)"
+    :value="settings.cycleTime ?? 10000"
+    @update="(newVal: number) => (settings.cycleTime = newVal)"
   />
   <SelectorRatioSlider
     id="offsetFactor"
@@ -14,13 +14,13 @@
     :min="0"
     name="Offset factor"
     :step="0.05"
-    :value="offsetFactor"
-    @update="(newVal: number) => (offsetFactor = newVal)"
+    :value="settings.offsetFactor ?? 0"
+    @update="(newVal: number) => (settings.offsetFactor = newVal)"
   />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
 import {
   type ClassicRotateCreateParams,
   MovementEffectsClassicRotate,
@@ -35,21 +35,18 @@ const emit = defineEmits<{
   'update:modelValue': [props: ClassicRotateCreateParams];
 }>();
 
-const cycleTime = ref<number>(props.defaultModelValue?.props.cycleTime || 10000);
-const offsetFactor = ref<number>(props.defaultModelValue?.props.offsetFactor || 0);
+const settings = shallowReactive<ClassicRotateCreateParams['props']>({
+  ...toRaw(props.defaultModelValue?.props),
+});
 
 const handleChange = () => {
-  const payload: ClassicRotateCreateParams = {
+  emit('update:modelValue', {
     type: MovementEffectsClassicRotate.CLASSIC_ROTATE,
-    props: {
-      cycleTime: cycleTime.value,
-      offsetFactor: offsetFactor.value,
-    },
-  };
-  emit('update:modelValue', payload);
+    props: { ...settings },
+  });
 };
 
-watch([cycleTime, offsetFactor], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

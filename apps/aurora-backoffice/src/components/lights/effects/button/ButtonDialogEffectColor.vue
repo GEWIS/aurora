@@ -98,6 +98,7 @@ import EffectStaticColor from '@/components/lights/effects/color/EffectStaticCol
 import EffectSparkle from '@/components/lights/effects/color/EffectSparkle.vue';
 import EffectBackgroundPulse from '@/components/lights/effects/color/EffectBackgroundPulse.vue';
 import EffectRandomColor from '@/components/lights/effects/color/EffectRandomColor.vue';
+import { provideFieldsValid } from '@/utils/invalidFields';
 
 const props = withDefaults(
   defineProps<{
@@ -109,6 +110,7 @@ const props = withDefaults(
 );
 
 const uid = useId();
+const fieldsValid = provideFieldsValid();
 
 const emit = defineEmits<{
   'update:modelValue': [properties: LightsButtonEffectColor];
@@ -137,7 +139,8 @@ const effectOptions = computed(() => {
 });
 
 const handleChange = () => {
-  const inputIsValid: boolean = chosenEffect.value !== undefined && lightsGroupIds.value.length > 0;
+  const inputIsValid: boolean =
+    chosenEffect.value !== undefined && lightsGroupIds.value.length > 0 && fieldsValid.value;
   emit('inputValid', inputIsValid);
 
   if (effect.value === undefined) return;
@@ -149,7 +152,7 @@ const handleChange = () => {
   emit('update:modelValue', properties);
 };
 
-watch([chosenEffect, lightsGroupIds, effect], handleChange);
+watch([chosenEffect, lightsGroupIds, effect, fieldsValid], handleChange);
 onMounted(handleChange);
 </script>
 

@@ -349,6 +349,9 @@
 					"/lights": {
 						"type": "string"
 					},
+					"/till": {
+						"type": "string"
+					},
 					"/public": {
 						"type": "string"
 					},
@@ -455,6 +458,32 @@
 						"maxLength": 255
 					}
 				},
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillReloadResponse": {
+				"properties": {
+					"delivered": {
+						"type": "boolean",
+						"description": "Whether the till confirmed that it reloads"
+					}
+				},
+				"required": [
+					"delivered"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillReloadRequest": {
+				"properties": {
+					"home": {
+						"type": "boolean",
+						"description": "Whether the till should return to its home POS"
+					}
+				},
+				"required": [
+					"home"
+				],
 				"type": "object",
 				"additionalProperties": false
 			},
@@ -8019,6 +8048,59 @@
 						}
 					}
 				]
+			}
+		},
+		"/till/{id}/reload": {
+			"post": {
+				"operationId": "ReloadTill",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TillReloadResponse"
+								}
+							}
+						}
+					}
+				},
+				"description": "Reload the POS on a till, optionally returning it to its home POS",
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"board",
+							"avico",
+							"bac",
+							"key-holder"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TillReloadRequest"
+							}
+						}
+					}
+				}
 			}
 		},
 		"/handler/screen/poster/sudosos/wall-of-shame": {

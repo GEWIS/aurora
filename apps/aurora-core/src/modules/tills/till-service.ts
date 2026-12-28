@@ -41,6 +41,20 @@ export interface OwnTillResponse {
   posUrl: string;
 }
 
+export interface TillReloadRequest {
+  /**
+   * Whether the till should return to its home POS
+   */
+  home: boolean;
+}
+
+export interface TillReloadResponse {
+  /**
+   * Whether the till confirmed that it reloads
+   */
+  delivered: boolean;
+}
+
 export default class TillService {
   private repository: Repository<Till>;
 

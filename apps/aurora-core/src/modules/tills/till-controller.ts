@@ -10,9 +10,12 @@ import logger from '../../logger';
 import AuthService from '../auth/auth-service';
 import { Till } from '../root/entities';
 import { FeatureEnabled } from '../server-settings';
+import TillManager from './till-manager';
 import TillService, {
   OwnTillResponse,
   TillCreateRequest,
+  TillReloadRequest,
+  TillReloadResponse,
   TillResponse,
   TillUpdateRequest,
 } from './till-service';
@@ -24,6 +27,10 @@ import { getTillUrl } from './tills-enabled';
 @FeatureEnabled('SudoSOS')
 @FeatureEnabled('SudoSOS.Tills')
 export class TillController extends Controller {
+  constructor(private readonly tillManager: TillManager) {
+    super();
+  }
+
   @Security(SecurityNames.LOCAL, securityGroups.tills.base)
   @Get('')
   public async getTills(): Promise<TillResponse[]> {
@@ -69,7 +76,9 @@ export class TillController extends Controller {
   @Delete('{id}')
   public async deleteTill(@Request() req: ExpressRequest, id: number): Promise<void> {
     const till = await this.findTill(id);
+    // Delete first: closing the connection makes the core update the till
     await new TillService().delete(till);
+    this.tillManager.disconnect(id);
     logger.audit(req.user, `Delete till "${till.name}" (id: ${id}).`);
   }
 
@@ -83,6 +92,22 @@ export class TillController extends Controller {
     const key =
       (await authService.getTillApiKey(till)) ?? (await authService.createApiKey({ till }));
     return key.key;
+  }
+
+  /**
+   * Reload the POS on a till, optionally returning it to its home POS
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.tills.base)
+  @Post('{id}/reload')
+  public async reloadTill(
+    @Request() req: ExpressRequest,
+    id: number,
+    @Body() body: TillReloadRequest,
+  ): Promise<TillReloadResponse> {
+    const till = await this.findTill(id);
+    const suffix = body.home ? ' and return to its home POS' : '';
+    logger.audit(req.user, `Reload till "${till.name}" (id: ${id})${suffix}.`);
+    return { delivered: await this.tillManager.reload(till, body.home) };
   }
 
   private async findTill(id: number): Promise<Till> {

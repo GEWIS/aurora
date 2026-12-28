@@ -69,5 +69,12 @@ export default class EntityStatusManager {
         status,
       });
     }
+    if (user.tillId) {
+      this.backofficeEmitter.emit('status:updated', {
+        type: 'till',
+        id: user.tillId,
+        status,
+      });
+    }
   }
 }

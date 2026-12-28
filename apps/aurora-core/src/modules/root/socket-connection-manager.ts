@@ -4,7 +4,7 @@ import AsyncLock from 'async-lock';
 import HandlerManager from './handler-manager';
 import { AuthUser } from '../auth';
 import { getDataSource } from '../../database';
-import { Audio, LightsController, Screen } from './entities';
+import { Audio, LightsController, Screen, Till } from './entities';
 import BaseLightsHandler from '../lights/base-lights-handler';
 import { LightsGroup } from '../lights/entities';
 import { SECURE_NAMESPACES, SocketioNamespaces } from '../../socketio-namespaces';
@@ -78,6 +78,9 @@ export default class SocketConnectionManager {
 
     const lightsControllerRepo = getDataSource().getRepository(LightsController);
     await this.clearSavedSocketIdsForEntity(lightsControllerRepo);
+
+    const tillRepo = getDataSource().getRepository(Till);
+    await this.clearSavedSocketIdsForEntity(tillRepo);
   }
 
   private async updateSocketIdForEntity<T extends SubscribeEntity>(
@@ -106,7 +109,10 @@ export default class SocketConnectionManager {
       return entity;
     }
 
-    await entity.save();
+    // Update instead of save, because saving would bring back an entity that is deleted meanwhile
+    await (repo as unknown as Repository<SubscribeEntity>).update(id, {
+      socketIds: entity.socketIds,
+    });
 
     handlers.forEach((h) => {
       h.entities.forEach((e) => {
@@ -215,6 +221,17 @@ export default class SocketConnectionManager {
             });
           }
           this.backofficeEmitter.emit('connect_lightsgroup');
+        }
+        if (user.tillId) {
+          await this.updateSocketIdForEntity(
+            getDataSource().getRepository(Till),
+            user.tillId,
+            [],
+            namespace,
+            socketId,
+            connected,
+          );
+          this.backofficeEmitter.emit('connect_till');
         }
         done();
       } catch (e) {

@@ -40,6 +40,10 @@ export default class SingleFlood extends LightsEffect<SingleFloodProps> {
     });
   }
 
+  startAt(startTime: Date): void {
+    this.effectStartTime = startTime;
+  }
+
   beat(): void {}
 
   public static build(

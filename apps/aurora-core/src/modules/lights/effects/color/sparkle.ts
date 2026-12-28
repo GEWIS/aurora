@@ -71,9 +71,10 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
 
   /**
    * Enable a subset of lights, i.e. set their brightness back to 1
+   * @param now
    * @private
    */
-  private enableLights() {
+  private enableLights(now: Date) {
     const ratio = this.props.ratio ?? DEFAULT_RATIO;
 
     // Create a random permutation of the lights
@@ -85,9 +86,25 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
     this.beats?.forEach((b, i) => {
       if (toEnable.includes(i)) {
         this.colorIndices[i] = (this.colorIndices[i] + 1) % Math.max(this.props.colors.length);
-        this.beats[i] = new Date();
+        this.beats[i] = now;
       }
     });
+  }
+
+  /**
+   * Also run the cycles since the start time, because their lights can still be dimming
+   * @param startTime
+   */
+  startAt(startTime: Date): void {
+    this.cycleStartTick = startTime;
+    const cycleTime = this.props.cycleTime ?? DEFAULT_CYCLE_TIME;
+    if (cycleTime <= 0) return;
+
+    const now = Date.now();
+    for (let ms = startTime.getTime() + cycleTime; ms <= now; ms += cycleTime) {
+      this.cycleStartTick = new Date(ms);
+      this.enableLights(this.cycleStartTick);
+    }
   }
 
   destroy(): void {
@@ -97,7 +114,7 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
   }
 
   beat(): void {
-    if (!this.props.cycleTime) this.enableLights();
+    if (!this.props.cycleTime) this.enableLights(new Date());
   }
 
   private getDimProgression(beat: Date) {
@@ -116,7 +133,7 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
     const elapsed = now - this.cycleStartTick.getTime();
     if (cycleTime > 0 && elapsed >= cycleTime) {
       this.cycleStartTick = new Date(now - (elapsed % cycleTime));
-      this.enableLights();
+      this.enableLights(new Date(now));
     }
 
     this.lightsGroup.pars.forEach((p, i) => {

@@ -14,6 +14,7 @@ export default class EffectProgressionBeatStrategy extends EffectProgressionStra
   getProgression(currentTick: Date): number {
     return this.phase / this.nrSteps;
   }
+  startAt(startTime: Date): void {}
   tick(): void {}
 
   beat(event: BeatEvent): void {

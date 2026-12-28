@@ -68,7 +68,7 @@ export default function TrainPoster({ visible, timeout }: Props) {
                     src={`trains/${t.operator}.svg`}
                     alt={`${t.operator}`}
                   />{' '}
-                  {t.trainType}
+                  {t.lineNumber || t.trainType}
                 </span>{' '}
                 {t.routeStations.length > 0 && `via ${formatter.format(t.routeStations)}`}
               </div>

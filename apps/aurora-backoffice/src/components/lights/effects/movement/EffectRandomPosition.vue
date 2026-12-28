@@ -5,13 +5,13 @@
     :min="1"
     name="Number of beats before changing position"
     :step="1"
-    :value="beatsToMove"
-    @update="(newVal: number) => (beatsToMove = newVal)"
+    :value="settings.beatsToMove ?? 2"
+    @update="(newVal: number) => (settings.beatsToMove = newVal)"
   />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
 import {
   MovementEffectsRandomPosition,
   type RandomPositionCreateParams,
@@ -26,19 +26,18 @@ const emit = defineEmits<{
   'update:modelValue': [params: RandomPositionCreateParams];
 }>();
 
-const beatsToMove = ref<number>(props.defaultModelValue?.props.beatsToMove || 1);
+const settings = shallowReactive<RandomPositionCreateParams['props']>({
+  ...toRaw(props.defaultModelValue?.props),
+});
 
 const handleChange = () => {
-  const payload: RandomPositionCreateParams = {
+  emit('update:modelValue', {
     type: MovementEffectsRandomPosition.RANDOM_POSITION,
-    props: {
-      beatsToMove: beatsToMove.value,
-    },
-  };
-  emit('update:modelValue', payload);
+    props: { ...settings },
+  });
 };
 
-watch([beatsToMove], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

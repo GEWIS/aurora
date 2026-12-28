@@ -1,38 +1,52 @@
 <template>
-  <SelectorLightsColor v-if="showColors" v-model="colors" single-color />
+  <SelectorLightsColor
+    v-if="showColors"
+    :model-value="settings.color ? [settings.color] : []"
+    single-color
+    @update:model-value="([newVal]) => (settings.color = newVal)"
+  />
   <FloatLabel v-if="gobos.length > 0" variant="on">
-    <Select v-model="gobo" class="w-full" :input-id="`gobo-${uid}`" :options="gobos" show-clear />
+    <Select
+      class="w-full"
+      :input-id="`gobo-${uid}`"
+      :model-value="settings.gobo"
+      :options="gobos"
+      show-clear
+      @update:model-value="(newVal: string | null) => (settings.gobo = newVal ?? undefined)"
+    />
     <label :for="`gobo-${uid}`">Gobo</label>
   </FloatLabel>
   <FloatLabel v-if="goboRotates.length > 0" variant="on">
     <Select
-      v-model="goboRotate"
       class="w-full"
       :input-id="`gobo-rotate-${uid}`"
+      :model-value="settings.goboRotate"
       :options="goboRotates"
       show-clear
+      @update:model-value="(newVal: string | null) => (settings.goboRotate = newVal ?? undefined)"
     />
     <label :for="`gobo-rotate-${uid}`">Gobo rotation</label>
   </FloatLabel>
-  <SelectorBoolean id="beat-toggle" v-model="beatToggle" name="Alternate on beat" />
+  <SelectorBoolean
+    id="beat-toggle"
+    :model-value="settings.beatToggle ?? false"
+    name="Alternate on beat"
+    @update:model-value="(newVal) => (settings.beatToggle = newVal)"
+  />
   <SelectorRatioSlider
     id="relative-brightness"
     :max="1"
     :min="0"
     name="Brightness (0 = off, 1 = full)"
     :step="0.05"
-    :value="relativeBrightness"
-    @update="(newVal) => (relativeBrightness = newVal)"
+    :value="settings.relativeBrightness ?? 1"
+    @update="(newVal) => (settings.relativeBrightness = newVal)"
   />
 </template>
 
 <script setup lang="ts">
-import { computed, type ComputedRef, onMounted, ref, useId, watch } from 'vue';
-import {
-  ColorEffectsStaticColor,
-  RgbColor,
-  type StaticColorCreateParams,
-} from '@gewis/aurora-api-client';
+import { computed, type ComputedRef, onMounted, shallowReactive, toRaw, useId, watch } from 'vue';
+import { ColorEffectsStaticColor, type StaticColorCreateParams } from '@gewis/aurora-api-client';
 import SelectorLightsColor from '@/components/lights/effects/props/SelectorLightsColor.vue';
 import SelectorBoolean from '@/components/lights/effects/props/SelectorBoolean.vue';
 import SelectorRatioSlider from '@/components/lights/effects/props/SelectorRatioSlider.vue';
@@ -69,37 +83,28 @@ const emit = defineEmits<{
   'update:modelValue': [params: StaticColorCreateParams];
 }>();
 
-const colors = ref<RgbColor[]>(
-  props.defaultModelValue ? [props.defaultModelValue.props.color] : [],
-);
-const gobo = ref<string>(props.defaultModelValue?.props.gobo || '');
-const goboRotate = ref<string>(props.defaultModelValue?.props.goboRotate || '');
-const beatToggle = ref<boolean>(props.defaultModelValue?.props.beatToggle || false);
-const relativeBrightness = ref<number>(props.defaultModelValue?.props.relativeBrightness ?? 1);
+const settings = shallowReactive({
+  ...toRaw(props.defaultModelValue?.props),
+} as StaticColorCreateParams['props']);
 
 const handleChange = () => {
-  const payload: StaticColorCreateParams = {
+  emit('update:modelValue', {
     type: ColorEffectsStaticColor.STATIC_COLOR,
-    props: {
-      color: colors.value[0],
-      gobo: gobo.value ? gobo.value : undefined,
-      goboRotate: goboRotate.value ? goboRotate.value : undefined,
-      beatToggle: beatToggle.value,
-      relativeBrightness: relativeBrightness.value,
-    },
-  };
-  emit('update:modelValue', payload);
+    props: { ...settings },
+  });
 };
 
 // Clear a gobo (rotation) that none of the selected lights groups support anymore, so no
 // hidden value is saved. Skip this while the lights groups are still loading.
 watch([gobos, goboRotates], () => {
   if (subscriberStore.lightsGroups.length === 0) return;
-  if (gobo.value && !gobos.value.includes(gobo.value)) gobo.value = '';
-  if (goboRotate.value && !goboRotates.value.includes(goboRotate.value)) goboRotate.value = '';
+  if (settings.gobo && !gobos.value.includes(settings.gobo)) settings.gobo = undefined;
+  if (settings.goboRotate && !goboRotates.value.includes(settings.goboRotate)) {
+    settings.goboRotate = undefined;
+  }
 });
 
-watch([colors, gobo, goboRotate, beatToggle, relativeBrightness], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

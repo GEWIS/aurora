@@ -5,8 +5,8 @@
     :min="10000"
     name="Cycle time (in ms)"
     :step="1000"
-    :value="cycleTime"
-    @update="(newVal: number) => (cycleTime = newVal)"
+    :value="settings.cycleTime ?? 20000"
+    @update="(newVal: number) => (settings.cycleTime = newVal)"
   />
   <SelectorRatioSlider
     id="offset-factor"
@@ -14,8 +14,8 @@
     :min="0"
     name="Offset factor"
     :step="0.05"
-    :value="offsetFactor"
-    @update="(newVal: number) => (offsetFactor = newVal)"
+    :value="settings.offsetFactor ?? 0.25"
+    @update="(newVal: number) => (settings.offsetFactor = newVal)"
   />
   <SelectorRatioSlider
     id="horizontal-radius-factor"
@@ -23,8 +23,8 @@
     :min="0"
     name="Horizontal radius factor"
     :step="0.05"
-    :value="horizontalRadiusFactor"
-    @update="(newVal: number) => (horizontalRadiusFactor = newVal)"
+    :value="settings.horizontalRadius ?? 0.5"
+    @update="(newVal: number) => (settings.horizontalRadius = newVal)"
   />
   <SelectorRatioSlider
     id="vertical-radius-factor"
@@ -32,13 +32,13 @@
     :min="0"
     name="Vertical radius factor"
     :step="0.05"
-    :value="verticalRadiusFactor"
-    @update="(newVal: number) => (verticalRadiusFactor = newVal)"
+    :value="settings.verticalRadius ?? 0.8"
+    @update="(newVal: number) => (settings.verticalRadius = newVal)"
   />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
 import { MovementEffectsZigZag, type ZigZagCreateParams } from '@gewis/aurora-api-client';
 import SelectorRatioSlider from '@/components/lights/effects/props/SelectorRatioSlider.vue';
 
@@ -50,25 +50,15 @@ const emit = defineEmits<{
   'update:modelValue': [params: ZigZagCreateParams];
 }>();
 
-const cycleTime = ref<number>(props.defaultModelValue?.props.cycleTime || 20000);
-const offsetFactor = ref<number>(props.defaultModelValue?.props.offsetFactor || 0);
-const horizontalRadiusFactor = ref<number>(props.defaultModelValue?.props.horizontalRadius || 0.5);
-const verticalRadiusFactor = ref<number>(props.defaultModelValue?.props.verticalRadius || 0.8);
+const settings = shallowReactive<ZigZagCreateParams['props']>({
+  ...toRaw(props.defaultModelValue?.props),
+});
 
 const handleChange = () => {
-  const payload: ZigZagCreateParams = {
-    type: MovementEffectsZigZag.ZIG_ZAG,
-    props: {
-      cycleTime: cycleTime.value,
-      offsetFactor: offsetFactor.value,
-      horizontalRadius: horizontalRadiusFactor.value,
-      verticalRadius: verticalRadiusFactor.value,
-    },
-  };
-  emit('update:modelValue', payload);
+  emit('update:modelValue', { type: MovementEffectsZigZag.ZIG_ZAG, props: { ...settings } });
 };
 
-watch([cycleTime, offsetFactor, horizontalRadiusFactor, verticalRadiusFactor], handleChange);
+watch(settings, handleChange);
 onMounted(handleChange);
 </script>
 

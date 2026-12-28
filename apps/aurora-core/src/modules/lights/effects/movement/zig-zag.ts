@@ -55,9 +55,9 @@ export default class ZigZag extends BaseRotate<ZigZagProps> {
     progression: number,
     offset: number,
   ) {
-    const hozRadiusFactor = this.props.horizontalRadius || DEFAULT_HOZ_RADIUS_FACTOR;
+    const hozRadiusFactor = this.props.horizontalRadius ?? DEFAULT_HOZ_RADIUS_FACTOR;
     const horizontalRadius = hozRadiusFactor / 4;
-    const vertRadiusFactor = this.props.verticalRadius || DEFAULT_VERT_RADIUS_FACTOR;
+    const vertRadiusFactor = this.props.verticalRadius ?? DEFAULT_VERT_RADIUS_FACTOR;
     const verticalRadius = vertRadiusFactor / 2;
 
     const panChannel = Math.sin(progression * 2 * Math.PI + offset) * horizontalRadius + 0.5;

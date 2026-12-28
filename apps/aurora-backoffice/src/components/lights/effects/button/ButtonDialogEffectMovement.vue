@@ -80,6 +80,7 @@ import EffectRandomPosition from '@/components/lights/effects/movement/EffectRan
 import EffectSearchLight from '@/components/lights/effects/movement/EffectSearchLight.vue';
 import EffectTableRotate from '@/components/lights/effects/movement/EffectTableRotate.vue';
 import EffectZigZag from '@/components/lights/effects/movement/EffectZigZag.vue';
+import { provideFieldsValid } from '@/utils/invalidFields';
 
 const props = defineProps<{
   defaultProperties?: LightsButtonEffectMovement;
@@ -87,6 +88,7 @@ const props = defineProps<{
 }>();
 
 const uid = useId();
+const fieldsValid = provideFieldsValid();
 
 const emit = defineEmits<{
   'update:modelValue': [properties: LightsButtonEffectMovement];
@@ -114,7 +116,8 @@ const effectOptions = computed(() => {
 });
 
 const handleChange = () => {
-  const inputIsValid: boolean = chosenEffect.value !== undefined && lightsGroupIds.value.length > 0;
+  const inputIsValid: boolean =
+    chosenEffect.value !== undefined && lightsGroupIds.value.length > 0 && fieldsValid.value;
   emit('inputValid', inputIsValid);
 
   if (effect.value === undefined) return;
@@ -126,7 +129,7 @@ const handleChange = () => {
   emit('update:modelValue', properties);
 };
 
-watch([chosenEffect, lightsGroupIds, effect], handleChange);
+watch([chosenEffect, lightsGroupIds, effect, fieldsValid], handleChange);
 onMounted(handleChange);
 </script>
 

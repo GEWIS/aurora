@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useEffectsControllerStore } from '@/stores/effects-controller.store';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import EffectPropsGrid from '@/components/lights/effects/props/EffectPropsGrid.vue';
+import { provideFieldsValid } from '@/utils/invalidFields';
 
 const props = defineProps<{
   effectName: string;
@@ -18,6 +19,7 @@ defineEmits<{
 const store = useEffectsControllerStore();
 const subscriberStore = useSubscriberStore();
 const visible = ref<boolean>(false);
+const fieldsValid = provideFieldsValid();
 
 const disabledReason = computed((): string | undefined => {
   if (store.selectedLightsGroupIds.length === 0) return 'Select one or more lights groups first';
@@ -58,7 +60,7 @@ const disabledReason = computed((): string | undefined => {
     </EffectPropsGrid>
     <template #footer>
       <Button
-        :disabled="!canSave"
+        :disabled="!canSave || !fieldsValid"
         severity="success"
         @click="
           () => {

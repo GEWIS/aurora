@@ -63,6 +63,7 @@ export default async function createHttp() {
       extended: true,
     }),
   );
+  app.use('/api/handler/lights/sequences', bodyParser.json({ limit: '2mb' }));
   app.use(bodyParser.json());
   app.use(cookieParser(process.env.COOKIE_SECRET));
   app.use(SessionMiddleware.getInstance().get());

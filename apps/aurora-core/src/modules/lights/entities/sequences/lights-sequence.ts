@@ -21,7 +21,7 @@ export default class LightsSequence extends BaseEntity {
   public artist: string;
 
   @Column({ type: 'varchar', nullable: true })
-  public coverUrl?: string | null;
+  public coverUrl: string | null;
 
   @Column()
   public durationMs: number;

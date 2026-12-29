@@ -13,6 +13,7 @@ export interface ISecurityGroups {
   beats: ISecuritySections;
   gdrp: ISecuritySections;
   scenes: ISecuritySections;
+  sequences: ISecuritySections;
   effects: ISecuritySections;
   poster: ISecuritySections;
   infoscreen: ISecuritySections;
@@ -98,6 +99,10 @@ export const securityGroups = {
     base: [SecurityGroup.ADMIN],
   },
   scenes: {
+    base: baseSecurityGroups,
+    privileged: [SecurityGroup.ADMIN, SecurityGroup.AVICO],
+  },
+  sequences: {
     base: baseSecurityGroups,
     privileged: [SecurityGroup.ADMIN, SecurityGroup.AVICO],
   },

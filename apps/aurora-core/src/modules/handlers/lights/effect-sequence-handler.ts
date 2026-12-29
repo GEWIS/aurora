@@ -109,6 +109,10 @@ export default class EffectSequenceHandler extends EffectsHandler {
       .catch((e) => logger.error(e));
   }
 
+  public reload(trackUri: string) {
+    if (this.currentTrack?.trackURI === trackUri) this.changeTrack([this.currentTrack]);
+  }
+
   /**
    * Handle pausing or stopping the music. The lights keep their current state, except for strobes.
    */

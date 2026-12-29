@@ -6709,6 +6709,181 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"BaseSequenceResponse": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"trackUri": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"artist": {
+						"type": "string"
+					},
+					"coverUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"durationMs": {
+						"type": "number",
+						"format": "double"
+					},
+					"enabled": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"id",
+					"trackUri",
+					"title",
+					"artist",
+					"coverUrl",
+					"durationMs",
+					"enabled"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"SequenceCueParams": {
+				"properties": {
+					"lightsGroupId": {
+						"type": "number",
+						"format": "double"
+					},
+					"timestamp": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Position in the song at which the effect starts (in ms)",
+						"minimum": 0
+					},
+					"duration": {
+						"type": "integer",
+						"format": "int32",
+						"description": "How long the effect stays active (in ms)",
+						"minimum": 1
+					},
+					"effect": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/LightsEffectsColorCreateParams"
+							},
+							{
+								"$ref": "#/components/schemas/LightsEffectsMovementCreateParams"
+							}
+						]
+					}
+				},
+				"required": [
+					"lightsGroupId",
+					"timestamp",
+					"duration",
+					"effect"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"SequenceResponse": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"trackUri": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"artist": {
+						"type": "string"
+					},
+					"coverUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"durationMs": {
+						"type": "number",
+						"format": "double"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"cues": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceCueParams"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"id",
+					"trackUri",
+					"title",
+					"artist",
+					"coverUrl",
+					"durationMs",
+					"enabled",
+					"cues"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"CreateSequenceParams": {
+				"properties": {
+					"trackUri": {
+						"type": "string",
+						"pattern": "^spotify:track:[A-Za-z0-9]+$",
+						"maxLength": 255
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"artist": {
+						"type": "string",
+						"maxLength": 255
+					},
+					"coverUrl": {
+						"type": "string",
+						"nullable": true,
+						"maxLength": 255
+					},
+					"durationMs": {
+						"type": "integer",
+						"format": "int32",
+						"minimum": 1,
+						"maximum": 2147483647
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"cues": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceCueParams"
+						},
+						"type": "array",
+						"maxItems": 5000
+					}
+				},
+				"required": [
+					"trackUri",
+					"title",
+					"artist",
+					"durationMs",
+					"enabled",
+					"cues"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"UpdateSequenceParams": {
+				"$ref": "#/components/schemas/CreateSequenceParams"
+			},
 			"LightsSceneCycleTrigger": {
 				"enum": [
 					"time",
@@ -7249,6 +7424,9 @@
 					"scenes": {
 						"$ref": "#/components/schemas/ISecuritySections"
 					},
+					"sequences": {
+						"$ref": "#/components/schemas/ISecuritySections"
+					},
 					"effects": {
 						"$ref": "#/components/schemas/ISecuritySections"
 					},
@@ -7317,6 +7495,7 @@
 					"beats",
 					"gdrp",
 					"scenes",
+					"sequences",
 					"effects",
 					"poster",
 					"infoscreen",
@@ -15101,6 +15280,232 @@
 					{
 						"local": [
 							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/handler/lights/sequences/sequence": {
+			"get": {
+				"operationId": "GetAllSequences",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/BaseSequenceResponse"
+									},
+									"type": "array"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Handlers"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"board",
+							"avico",
+							"bac"
+						]
+					}
+				],
+				"parameters": []
+			},
+			"post": {
+				"operationId": "CreateSequence",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SequenceResponse"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"reason": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"reason"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Handlers"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"avico"
+						]
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateSequenceParams"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/handler/lights/sequences/sequence/{id}": {
+			"get": {
+				"operationId": "GetSingleSequence",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SequenceResponse"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Handlers"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"board",
+							"avico",
+							"bac"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			},
+			"put": {
+				"operationId": "UpdateSequence",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SequenceResponse"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"reason": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"reason"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "If the sequence is currently playing, it continues with the new cues.",
+				"tags": [
+					"Handlers"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"avico"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateSequenceParams"
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "DeleteSequence",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"tags": [
+					"Handlers"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"avico"
 						]
 					}
 				],

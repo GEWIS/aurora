@@ -15,7 +15,7 @@ interface SequenceCommand extends TimelineCommand<SequenceLane> {
   cue: LightsSequenceCue | null;
 }
 
-function getLaneKind(effectName: string): SequenceLaneKind {
+export function getLaneKind(effectName: string): SequenceLaneKind {
   if (effectName === ColorEffects.Strobe) return 'strobe';
   return LIGHTS_EFFECTS_MOVEMENT.some((e) => e.name === effectName) ? 'movement' : 'color';
 }

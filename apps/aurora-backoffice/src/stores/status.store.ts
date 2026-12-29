@@ -13,6 +13,7 @@ interface StatusStore {
   audioStatus: Map<number, Status>;
   screenStatus: Map<number, Status>;
   lightControllerStatus: Map<number, Status>;
+  tillStatus: Map<number, Status>;
 }
 
 export const useStatusStore = defineStore('status', {
@@ -20,6 +21,7 @@ export const useStatusStore = defineStore('status', {
     audioStatus: new Map(),
     screenStatus: new Map(),
     lightControllerStatus: new Map(),
+    tillStatus: new Map(),
   }),
   getters: {},
   actions: {
@@ -35,6 +37,9 @@ export const useStatusStore = defineStore('status', {
             break;
           case 'lights_controller':
             this.lightControllerStatus.set(payload.id, payload.status);
+            break;
+          case 'till':
+            this.tillStatus.set(payload.id, payload.status);
             break;
         }
       });

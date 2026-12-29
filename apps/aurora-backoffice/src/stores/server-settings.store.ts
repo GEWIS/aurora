@@ -33,6 +33,11 @@ export const useServerSettingsStore = defineStore('server-settings', {
       return state.featureFlags.filter((f) => f.key.includes('PosterScreenHandler') && f.value)
         .length;
     },
+    tillsEnabled: (state): boolean => {
+      const isOn = (key: keyof ISettings) =>
+        state.featureFlags.some((f) => f.key === key && f.value);
+      return isOn('SudoSOS') && isOn('SudoSOS.Tills');
+    },
   },
   actions: {
     async initFeatureFlags(): Promise<void> {

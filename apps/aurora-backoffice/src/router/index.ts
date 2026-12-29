@@ -224,6 +224,17 @@ const router = createRouter({
           ],
         },
         {
+          path: '/tills',
+          component: () => import('@/views/Tills/TillsView.vue'),
+          name: 'Tills',
+          meta: {
+            security: {
+              securityGroup: 'tills',
+              securitySection: 'base',
+            },
+          },
+        },
+        {
           path: '/integrations',
           component: () => import('@/views/Base/IntegrationsView.vue'),
           name: 'Integrations',

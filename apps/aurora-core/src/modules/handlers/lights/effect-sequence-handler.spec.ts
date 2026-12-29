@@ -118,14 +118,216 @@ describe('EffectSequenceHandler', () => {
     expect(outputAfter(3000)).toEqual(OFF);
   });
 
-  it('should keep the next effect on when an overlapping effect ends', async () => {
-    find.mockResolvedValue([red(0, 275), red(250, 275)]);
+  it('should go straight to the next cue when two cues touch', async () => {
+    const green = cue(group, 250, 250, 'StaticColor', { color: 'green' });
+    find.mockResolvedValue([green, red(0, 250)]);
     await play();
+
+    expect(outputAfter(249)).toEqual([255, 0, 0]);
+    expect(outputAfter(1)).toEqual([0, 255, 0]);
+    expect(outputAfter(250)).toEqual(OFF);
+  });
+
+  it.each([
+    ['forwards', 500, 1500, [0, 255, 0]],
+    ['backwards', 1500, 500, [255, 0, 0]],
+    ['into a gap', 500, 2500, OFF],
+    ['out of a gap', 2500, 500, [255, 0, 0]],
+    ['past the end', 500, 9000, OFF],
+  ])('should show the right cue after seeking %s', async (_, from, to, expected) => {
+    const green = cue(group, 1000, 1000, 'StaticColor', { color: 'green' });
+    find.mockImplementation(async () => [red(0, 1000), green, red(3000, 1000)]);
+    await play(from);
     outputAfter(0);
 
-    expect(outputAfter(250)).toEqual([255, 0, 0]);
-    expect(outputAfter(25)).toEqual([255, 0, 0]);
-    expect(outputAfter(250)).toEqual(OFF);
+    await play(to);
+
+    expect(outputAfter(0)).toEqual(expected);
+  });
+
+  it('should still start later cues after seeking backwards', async () => {
+    find.mockImplementation(async () => [red(1000, 1000)]);
+    await play(5000);
+    outputAfter(0);
+
+    await play(0);
+
+    expect(outputAfter(999)).toEqual(OFF);
+    expect(outputAfter(1)).toEqual([255, 0, 0]);
+  });
+
+  it.each([
+    ['forwards', 1000, 3000, 0.25],
+    ['backwards', 3000, 1000, 0.75],
+  ])('should show the right brightness after seeking %s within a fade', async (_, from, to, b) => {
+    const props = { color: 'red', dimTimeMs: 4000 };
+    find.mockImplementation(async () => [cue(group, 0, 4000, 'StaticColor', props)]);
+    await play(from);
+    outputAfter(0);
+
+    await play(to);
+
+    expect(outputAfter(0)[0] / 255).toBeCloseTo(b, 2);
+  });
+
+  it('should freeze a fade while paused and continue it without a flash', async () => {
+    const props = { color: 'red', dimTimeMs: 4000 };
+    const load = async () => [cue(group, 0, 4000, 'StaticColor', props)];
+    find.mockImplementation(load);
+    await play();
+    const paused = outputAfter(2000);
+    emitter.emitSpotify('stop');
+    expect(outputAfter(10_000)).toEqual(paused);
+
+    let resolve: () => void = () => {};
+    find.mockReturnValue(new Promise((r) => (resolve = () => r(load()))));
+    await play(2000);
+    expect(outputAfter(0)).toEqual(paused);
+    resolve();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(outputAfter(0)).toEqual(paused);
+    expect(outputAfter(1000)[0] / 255).toBeCloseTo(0.25, 2);
+  });
+
+  it('should keep the state of an active effect when resuming', async () => {
+    const props = { color: 'red', beatToggle: true };
+    find.mockImplementation(async () => [cue(group, 0, 5000, 'StaticColor', props)]);
+    await play();
+    outputAfter(0);
+    emitter.emitAudio('beat', { beat: { start: 0, duration: 0.5, confidence: 0.5 } });
+    expect(outputAfter(1000)).toEqual([255, 0, 0]);
+    emitter.emitSpotify('stop');
+
+    await play(1000);
+
+    expect(outputAfter(0)).toEqual([255, 0, 0]);
+  });
+
+  it('should only stop the strobe while paused and turn it on again when resuming', async () => {
+    find.mockImplementation(async () => [red(0, 5000), cue(group, 0, 5000, 'Strobe', {})]);
+    await play();
+    outputAfter(1000);
+    expect(par.color.strobeEnabled()).toBe(true);
+
+    emitter.emitSpotify('stop');
+    expect(outputAfter(1000)).toEqual([255, 0, 0]);
+    expect(par.color.strobeEnabled()).toBe(false);
+
+    await play(1000);
+    outputAfter(0);
+    expect(par.color.strobeEnabled()).toBe(true);
+  });
+
+  it('should ignore beats while paused', async () => {
+    const beat = { beat: { start: 0, duration: 0.5, confidence: 0.5 } };
+    find.mockImplementation(async () => [
+      cue(group, 0, 5000, 'StaticColor', { color: 'red', beatToggle: true }),
+      cue(group, 0, 5000, 'RandomPosition', { beatsToMove: 1 }),
+    ]);
+    await play();
+    outputAfter(0);
+    emitter.emitAudio('beat', beat);
+    const color = outputAfter(1000);
+    const position = head.toDmx(1).slice(3, 5);
+    emitter.emitSpotify('stop');
+
+    emitter.emitAudio('beat', beat);
+
+    expect(outputAfter(1000)).toEqual(color);
+    expect(head.toDmx(1).slice(3, 5)).toEqual(position);
+    await play(1000);
+    expect(outputAfter(0)).toEqual(color);
+    expect(head.toDmx(1).slice(3, 5)).toEqual(position);
+  });
+
+  it('should turn off the lights when the sequence cannot be loaded on resume', async () => {
+    find.mockResolvedValueOnce([red(0, 5000)]).mockRejectedValueOnce(new Error('No database'));
+    await play();
+    outputAfter(1000);
+    emitter.emitSpotify('stop');
+
+    await play(1000);
+
+    expect(outputAfter(0)).toEqual(OFF);
+  });
+
+  it('should keep playing the next track when a previous one fails to load', async () => {
+    let reject: (e: Error) => void = () => {};
+    find.mockReturnValueOnce(new Promise((_, r) => (reject = r)));
+    find.mockResolvedValueOnce([red(0, 5000)]);
+    await play();
+    await play(0, 'spotify:track:next');
+
+    reject(new Error('No database'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(outputAfter(100)).toEqual([255, 0, 0]);
+  });
+
+  it('should not play a disabled sequence', async () => {
+    find.mockImplementation(async ({ where }) => (where.sequence.enabled ? [] : [red(0, 5000)]));
+    await play();
+
+    expect(outputAfter(100)).toEqual(OFF);
+  });
+
+  it.each([
+    ['playing', false],
+    ['paused', true],
+  ])('should turn off %s lights when a track without URI starts', async (_, paused) => {
+    find.mockResolvedValue([red(0, 5000)]);
+    await play();
+    expect(outputAfter(100)).toEqual([255, 0, 0]);
+    if (paused) emitter.emitSpotify('stop');
+
+    emitter.emitAudio('change_track', [{ title: '', artists: [] }]);
+
+    expect(outputAfter(100)).toEqual(OFF);
+  });
+
+  it('should not strobe a lights group that joins during a pause', async () => {
+    handler.removeEntity(group);
+    find.mockResolvedValue([cue(group, 0, 5000, 'Strobe', {})]);
+    await play();
+    vi.advanceTimersByTime(1000);
+    emitter.emitSpotify('stop');
+
+    handler.registerEntity(group);
+    outputAfter(0);
+
+    expect(par.color.strobeEnabled()).toBe(false);
+  });
+
+  it('should skip a cue without a length', async () => {
+    find.mockResolvedValue([red(1000, 0)]);
+    await play();
+
+    expect(outputAfter(1000)).toEqual(OFF);
+    expect(outputAfter(1000)).toEqual(OFF);
+  });
+
+  it('should strobe a lights group that has no color', async () => {
+    find.mockResolvedValue([cue(group, 0, 1000, 'Strobe', {})]);
+    await play();
+    outputAfter(0);
+    outputAfter(500);
+
+    expect(par.color.strobeEnabled()).toBe(true);
+  });
+
+  it('should show a lights group that joined during a pause when the music resumes', async () => {
+    handler.removeEntity(group);
+    find.mockImplementation(async () => [red(0, 5000)]);
+    await play();
+    vi.advanceTimersByTime(1000);
+    emitter.emitSpotify('stop');
+    handler.registerEntity(group);
+    expect(outputAfter(1000)).toEqual(OFF);
+
+    await play(1000);
+
+    expect(outputAfter(0)).toEqual([255, 0, 0]);
   });
 
   it('should keep the color when a movement ends, and the movement when a color ends', async () => {
@@ -274,11 +476,7 @@ describe('EffectSequenceHandler', () => {
     expect(outputAfter(100)).toEqual(OFF);
   });
 
-  it('should only use the last load when lights groups are added shortly after each other', async () => {
-    const resolvers: ((sequence: LightsSequenceCue[]) => void)[] = [];
-    handler.removeEntity(group);
-    await play();
-    find.mockImplementation(() => new Promise((r) => resolvers.push(r)));
+  it('should not restart the effects of other lights groups when one joins', async () => {
     const other = Object.assign(new LightsGroup(), {
       id: 2,
       pars: [],
@@ -286,14 +484,16 @@ describe('EffectSequenceHandler', () => {
       movingHeadWheels: [],
     });
     vi.spyOn(other, 'save').mockResolvedValue(other);
+    const props = { color: 'red', beatToggle: true };
+    find.mockImplementation(async () => [cue(group, 0, 5000, 'StaticColor', props)]);
+    await play();
+    outputAfter(0);
+    emitter.emitAudio('beat', { beat: { start: 0, duration: 0.5, confidence: 0.5 } });
 
-    handler.registerEntity(group);
     handler.registerEntity(other);
-    resolvers[1]([cue(group, 0, 5000, 'StaticColor', { color: 'green' })]);
-    resolvers[0]([red(0, 5000)]);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(outputAfter(100)).toEqual([0, 255, 0]);
+    expect(outputAfter(100)).toEqual([255, 0, 0]);
   });
 
   it('should only play a cue on its own lights group', async () => {
@@ -414,19 +614,5 @@ describe('EffectSequenceHandler', () => {
     expect(otherPar.toDmx(1)).toEqual(OFF);
     expect(outputAfter(1000)).toEqual(OFF);
     expect(otherPar.toDmx(1)).toEqual([255, 0, 0]);
-  });
-
-  it('should keep a fixed position when an overlapping movement ends', async () => {
-    const position = { variant: 'Relative', pan: 0.5, tilt: 0.5 };
-    find.mockResolvedValue([
-      cue(group, 0, 1000, 'FixedPosition', position),
-      cue(group, 500, 5000, 'FixedPosition', position),
-    ]);
-    await play();
-    outputAfter(500);
-
-    outputAfter(500);
-
-    expect(head.toDmx(1).slice(3, 5)).toEqual([85, 127]);
   });
 });

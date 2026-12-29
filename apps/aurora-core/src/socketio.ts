@@ -5,12 +5,24 @@ import passport from 'passport';
 import { DefaultEventsMap, EventsMap } from 'socket.io/dist/typed-events';
 import { SessionMiddleware, AuthUser } from './modules/auth';
 import { customOrigin, enableCors } from './http';
-import { SECURE_NAMESPACES } from './socketio-namespaces';
+import { SECURE_NAMESPACES, SocketioNamespaces } from './socketio-namespaces';
+import { tillsEnabled } from './modules/tills/tills-enabled';
 
 const devEnv = process.env.NODE_ENV === 'development';
 
 interface SocketData {
   user: AuthUser;
+}
+
+/**
+ * Whether the given user may open the given secure namespace. Tills are kept apart from
+ * everything else, because they need no events other than their own.
+ */
+function hasAccess(user: AuthUser | undefined, namespace: SocketioNamespaces): boolean {
+  if (!user) return false;
+  const isTill = user.tillId !== undefined;
+  if (namespace === SocketioNamespaces.TILL) return isTill && tillsEnabled();
+  return !isTill;
 }
 
 /**
@@ -69,11 +81,11 @@ export default function createWebsocket(httpServer: HttpServer) {
   SECURE_NAMESPACES.forEach((namespace) => {
     // Only allow authenticated users to access secure namespaces
     io.of(namespace).use((socket, next) => {
-      const { user } = socket.request as unknown as Express.Request;
-      if (!user) {
-        next(new Error('Access denied'));
-      } else {
+      const { user } = socket.request as unknown as { user?: AuthUser };
+      if (hasAccess(user, namespace)) {
         next();
+      } else {
+        next(new Error('Access denied'));
       }
     });
   });

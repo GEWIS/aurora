@@ -138,6 +138,16 @@ Aurora Core integrates with several external services for extended functionality
 | [NS](https://ns.nl)                                    | Train departure information on narrowcasting posters | `NS_API_KEY`      |
 | [SudoSOS](https://github.com/GEWIS/sudosos-backend)    | Borrel (event) poster generation                     | `SUDOSOS_API_URL` |
 
+### SudoSOS tills
+
+Aurora can manage the machines that show the SudoSOS point of sale (POS). It lists them, shows whether they are online, and can reload them or return them to their home POS. Tills are disabled by default. To enable them:
+
+1. Set `SudoSOS.TillURL` in the server settings to the address of the POS. It must start with `https://`; only `http://localhost` is also accepted, outside production.
+2. Turn on both `SudoSOS` and `SudoSOS.Tills`.
+3. Create one till for every machine, and open `/till?key=<key>` on the client address on that machine. Do not share a key between machines: Aurora can only reload the machine that connected last.
+
+SudoSOS itself still decides who may use a till, through its own pairing.
+
 ## Integration API
 
 If you want to integrate your own service with Aurora — to fetch data, send commands, or build a custom subscriber — see the [Integrations README](apps/aurora-core/src/modules/auth/integration/README.md) in the core for detailed documentation on authentication and the available endpoints.

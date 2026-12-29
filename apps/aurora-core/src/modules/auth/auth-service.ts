@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { ApiKey } from './entities';
 import { IntegrationUser } from './integration/entities';
 import { getDataSource } from '../../database';
-import { Audio, LightsController, Screen } from '../root/entities';
+import { Audio, LightsController, Screen, Till } from '../root/entities';
 
 export interface OidcConfig {
   authorization_endpoint: string;
@@ -13,6 +13,7 @@ export interface OidcConfig {
 export interface GenerateApiKeyParams {
   audio?: Audio | null;
   screen?: Screen | null;
+  till?: Till | null;
   lightsController?: LightsController | null;
   integrationUser?: IntegrationUser | null;
 }
@@ -33,6 +34,7 @@ export default class AuthService {
   public async createApiKey({
     audio,
     screen,
+    till,
     lightsController,
     integrationUser,
   }: GenerateApiKeyParams) {
@@ -40,6 +42,7 @@ export default class AuthService {
       key: this.generateKey(),
       audio,
       screen,
+      till,
       lightsController,
       integrationUser,
     });
@@ -51,6 +54,10 @@ export default class AuthService {
 
   public async getScreenApiKey(screen: Screen) {
     return this.apiKeyRepository.findOne({ where: { screen: { id: screen.id } } });
+  }
+
+  public async getTillApiKey(till: Till) {
+    return this.apiKeyRepository.findOne({ where: { till: { id: till.id } } });
   }
 
   public async getLightsControllerApiKey(lightsController: LightsController) {

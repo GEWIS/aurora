@@ -21,7 +21,13 @@ passport.use(
       .getRepository(ApiKey)
       .findOne({
         where: { key },
-        relations: { audio: true, lightsController: true, screen: true, integrationUser: true },
+        relations: {
+          audio: true,
+          lightsController: true,
+          screen: true,
+          till: true,
+          integrationUser: true,
+        },
       });
     if (!identity) {
       callback(new HttpApiException(HttpStatusCode.NotFound, 'Key not found'), undefined);

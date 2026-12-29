@@ -335,6 +335,158 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Partial_Record_SocketioNamespaces.string__": {
+				"properties": {
+					"/": {
+						"type": "string"
+					},
+					"/audio": {
+						"type": "string"
+					},
+					"/screen": {
+						"type": "string"
+					},
+					"/lights": {
+						"type": "string"
+					},
+					"/till": {
+						"type": "string"
+					},
+					"/public": {
+						"type": "string"
+					},
+					"/backoffice": {
+						"type": "string"
+					},
+					"/backoffice-beat": {
+						"type": "string"
+					}
+				},
+				"type": "object",
+				"description": "Make all properties in T optional"
+			},
+			"TillResponse": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"name": {
+						"type": "string"
+					},
+					"location": {
+						"type": "string"
+					},
+					"socketIds": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Partial_Record_SocketioNamespaces.string__"
+							}
+						],
+						"nullable": true,
+						"description": "ID of the socket connection if present.\nRequired to send events specifically and only to this entity.\nMapping from namespace to ID, as a websocket has a different ID\nfor each namespace its in."
+					}
+				},
+				"required": [
+					"id",
+					"createdAt",
+					"updatedAt",
+					"name",
+					"location"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillCreateRequest": {
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"location": {
+						"type": "string",
+						"maxLength": 255
+					}
+				},
+				"required": [
+					"name",
+					"location"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"OwnTillResponse": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"posUrl": {
+						"type": "string",
+						"description": "Address of the POS to show. Empty if no valid address is configured."
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"posUrl"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillUpdateRequest": {
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"location": {
+						"type": "string",
+						"maxLength": 255
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillReloadResponse": {
+				"properties": {
+					"delivered": {
+						"type": "boolean",
+						"description": "Whether the till confirmed that it reloads"
+					}
+				},
+				"required": [
+					"delivered"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TillReloadRequest": {
+				"properties": {
+					"home": {
+						"type": "boolean",
+						"description": "Whether the till should return to its home POS"
+					}
+				},
+				"required": [
+					"home"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"DineroObjectResponse": {
 				"properties": {
 					"amount": {
@@ -823,6 +975,14 @@
 						"type": "integer",
 						"format": "int32"
 					},
+					"SudoSOS.Tills": {
+						"type": "boolean",
+						"description": "Whether Aurora manages the SudoSOS tills"
+					},
+					"SudoSOS.TillURL": {
+						"type": "string",
+						"description": "Address of the SudoSOS point of sale that tills show"
+					},
 					"Centurion": {
 						"type": "boolean",
 						"description": "Whether Centurion Mode should be available/present."
@@ -949,6 +1109,8 @@
 					"SudoSOS",
 					"SudoSOS.BorrelmodePOSID",
 					"SudoSOS.BACGroupID",
+					"SudoSOS.Tills",
+					"SudoSOS.TillURL",
 					"Centurion",
 					"Centurion.DiscoballLightsSwitchIds",
 					"TimeTrailRace",
@@ -985,6 +1147,8 @@
 							"SudoSOS",
 							"SudoSOS.BorrelmodePOSID",
 							"SudoSOS.BACGroupID",
+							"SudoSOS.Tills",
+							"SudoSOS.TillURL",
 							"Centurion",
 							"Centurion.DiscoballLightsSwitchIds",
 							"TimeTrailRace",
@@ -1075,33 +1239,6 @@
 				],
 				"type": "object",
 				"additionalProperties": false
-			},
-			"Partial_Record_SocketioNamespaces.string__": {
-				"properties": {
-					"/": {
-						"type": "string"
-					},
-					"/audio": {
-						"type": "string"
-					},
-					"/screen": {
-						"type": "string"
-					},
-					"/lights": {
-						"type": "string"
-					},
-					"/public": {
-						"type": "string"
-					},
-					"/backoffice": {
-						"type": "string"
-					},
-					"/backoffice-beat": {
-						"type": "string"
-					}
-				},
-				"type": "object",
-				"description": "Make all properties in T optional"
 			},
 			"ScreenResponse": {
 				"properties": {
@@ -7100,6 +7237,7 @@
 					"screen-subscriber",
 					"audio-subscriber",
 					"lights-subscriber",
+					"till-subscriber",
 					"integration-user"
 				],
 				"type": "string"
@@ -7134,6 +7272,10 @@
 						"format": "double"
 					},
 					"screenId": {
+						"type": "number",
+						"format": "double"
+					},
+					"tillId": {
 						"type": "number",
 						"format": "double"
 					},
@@ -7308,6 +7450,9 @@
 					},
 					"integrationUsers": {
 						"$ref": "#/components/schemas/ISecuritySections"
+					},
+					"tills": {
+						"$ref": "#/components/schemas/ISecuritySections"
 					}
 				},
 				"required": [
@@ -7336,7 +7481,8 @@
 					"timedEvents",
 					"screenFilter",
 					"borrelMode",
-					"integrationUsers"
+					"integrationUsers",
+					"tills"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -7687,6 +7833,274 @@
 						}
 					}
 				]
+			}
+		},
+		"/till": {
+			"get": {
+				"operationId": "GetTills",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/TillResponse"
+									},
+									"type": "array"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"board",
+							"avico",
+							"bac",
+							"key-holder"
+						]
+					}
+				],
+				"parameters": []
+			},
+			"post": {
+				"operationId": "CreateTill",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TillResponse"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TillCreateRequest"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/till/me": {
+			"get": {
+				"operationId": "GetOwnTill",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OwnTillResponse"
+								}
+							}
+						}
+					}
+				},
+				"description": "Get the details of the till that makes the request",
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"till-subscriber"
+						]
+					}
+				],
+				"parameters": []
+			}
+		},
+		"/till/{id}": {
+			"patch": {
+				"operationId": "UpdateTill",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TillResponse"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TillUpdateRequest"
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "DeleteTill",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/till/{id}/key": {
+			"get": {
+				"operationId": "GetTillKey",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/till/{id}/reload": {
+			"post": {
+				"operationId": "ReloadTill",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TillReloadResponse"
+								}
+							}
+						}
+					}
+				},
+				"description": "Reload the POS on a till, optionally returning it to its home POS",
+				"tags": [
+					"Tills"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"board",
+							"avico",
+							"bac",
+							"key-holder"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TillReloadRequest"
+							}
+						}
+					}
+				}
 			}
 		},
 		"/handler/screen/poster/sudosos/wall-of-shame": {
@@ -8264,6 +8678,8 @@
 											"SudoSOS",
 											"SudoSOS.BorrelmodePOSID",
 											"SudoSOS.BACGroupID",
+											"SudoSOS.Tills",
+											"SudoSOS.TillURL",
 											"Centurion",
 											"Centurion.DiscoballLightsSwitchIds",
 											"TimeTrailRace",

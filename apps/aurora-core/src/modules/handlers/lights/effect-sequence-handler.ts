@@ -32,6 +32,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
   constructor(musicEmitter: MusicEmitter) {
     super(musicEmitter);
     musicEmitter.on('change_track', this.changeTrack.bind(this));
+    musicEmitter.on('seek_track', this.changeTrack.bind(this));
     musicEmitter.on('stop', this.stopTrack.bind(this));
   }
 
@@ -91,17 +92,21 @@ export default class EffectSequenceHandler extends EffectsHandler {
     getDataSource()
       .getRepository(LightsSequenceCue)
       .find({ where: { sequence: { trackUri: trackURI, enabled: true } } })
+      .catch((e) => {
+        logger.error(e);
+        return null;
+      })
       .then((cues) => {
         // The track was stopped or changed again while loading
         if (this.currentTrack !== track) return;
-        this.timeline = EffectSequenceTimeline.fromCues(cues);
-        this.trackUri = trackURI;
-        this.seek(startTime.getTime());
+        if (cues) {
+          this.timeline = EffectSequenceTimeline.fromCues(cues);
+          this.trackUri = trackURI;
+        }
+        // If loading failed, the track continues with the cues it already had
+        if (this.timeline) this.seek(startTime.getTime());
       })
-      .catch((e) => {
-        logger.error(e);
-        if (this.currentTrack === track) this.clear();
-      });
+      .catch((e) => logger.error(e));
   }
 
   /**

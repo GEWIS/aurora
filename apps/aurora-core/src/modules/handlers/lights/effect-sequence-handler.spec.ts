@@ -145,6 +145,21 @@ describe('EffectSequenceHandler', () => {
     expect(outputAfter(0)).toEqual(expected);
   });
 
+  it('should follow a seek within the track that is playing', async () => {
+    const green = cue(group, 1000, 1000, 'StaticColor', { color: 'green' });
+    find.mockImplementation(async () => [red(0, 1000), green]);
+    await play();
+    expect(outputAfter(500)).toEqual([255, 0, 0]);
+
+    emitter.emitSpotify('seek_track', [
+      { title: '', artists: [], trackURI: TRACK, startTime: new Date(Date.now() - 1500) },
+    ]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(outputAfter(0)).toEqual([0, 255, 0]);
+    expect(outputAfter(500)).toEqual(OFF);
+  });
+
   it('should still start later cues after seeking backwards', async () => {
     find.mockImplementation(async () => [red(1000, 1000)]);
     await play(5000);
@@ -241,15 +256,31 @@ describe('EffectSequenceHandler', () => {
     expect(head.toDmx(1).slice(3, 5)).toEqual(position);
   });
 
-  it('should turn off the lights when the sequence cannot be loaded on resume', async () => {
+  it.each([
+    ['resuming', true],
+    ['seeking', false],
+  ])('should continue with the loaded cues when loading fails after %s', async (_, paused) => {
+    const green = cue(group, 1000, 1000, 'StaticColor', { color: 'green' });
+    find.mockResolvedValueOnce([red(0, 1000), green]);
+    find.mockRejectedValueOnce(new Error('No database'));
+    await play();
+    expect(outputAfter(500)).toEqual([255, 0, 0]);
+    if (paused) emitter.emitSpotify('stop');
+
+    await play(1500);
+
+    expect(outputAfter(0)).toEqual([0, 255, 0]);
+    expect(outputAfter(500)).toEqual(OFF);
+  });
+
+  it('should not show the previous track when loading the next one fails', async () => {
     find.mockResolvedValueOnce([red(0, 5000)]).mockRejectedValueOnce(new Error('No database'));
     await play();
-    outputAfter(1000);
-    emitter.emitSpotify('stop');
+    outputAfter(100);
 
-    await play(1000);
+    await play(0, 'spotify:track:next');
 
-    expect(outputAfter(0)).toEqual(OFF);
+    expect(outputAfter(100)).toEqual(OFF);
   });
 
   it('should keep playing the next track when a previous one fails to load', async () => {

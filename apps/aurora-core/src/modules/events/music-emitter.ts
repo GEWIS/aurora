@@ -53,7 +53,7 @@ export class MusicEmitter extends BaseEventEmitter {
    */
   private forward(eventName: string, ...args: any[]) {
     this.emit(eventName, ...args);
-    if (eventName === 'change_track') {
+    if (eventName === 'change_track' || eventName === 'seek_track') {
       [this.currentlyPlaying] = args;
     } else if (eventName === 'stop') {
       this.currentlyPlaying = null;

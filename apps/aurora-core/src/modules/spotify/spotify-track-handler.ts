@@ -3,6 +3,10 @@ import SpotifyApiHandler from './spotify-api-handler';
 import { MusicEmitter, TrackChangeEvent } from '../events';
 import logger from '../../logger';
 
+/** Differences (in ms) with the expected position from which a track counts as moved */
+const FORWARD_THRESHOLD = 250;
+const BACKWARD_THRESHOLD = 1000;
+
 export default class SpotifyTrackHandler {
   private static instance: SpotifyTrackHandler;
 
@@ -16,6 +20,12 @@ export default class SpotifyTrackHandler {
 
   /** Currently playing state. Can be defined if not playing anything */
   private playState: PlaybackState | undefined;
+
+  /** Start time (in ms since epoch) of the current track, as last emitted */
+  private startTime = 0;
+
+  /** When the current play state was requested (in ms since epoch) */
+  private requestedAt = 0;
 
   public musicEmitter: MusicEmitter;
 
@@ -81,7 +91,6 @@ export default class SpotifyTrackHandler {
   }
 
   private setNextTrackEvent(item: Track, state: PlaybackState): void {
-    if (!state.is_playing) return;
     if (this.syncLoopTimer) {
       clearTimeout(this.syncLoopTimer);
       this.syncLoopTimer = undefined;
@@ -126,6 +135,7 @@ export default class SpotifyTrackHandler {
   private async syncLoop() {
     if (!this.api.client) return;
 
+    const requestedAt = Date.now();
     let state: PlaybackState | undefined;
     try {
       state = await this.api.client.player.getCurrentlyPlayingTrack();
@@ -136,6 +146,9 @@ export default class SpotifyTrackHandler {
       return;
     }
 
+    // Answers can overtake each other, so this one can be outdated
+    if (requestedAt < this.requestedAt) return;
+    this.requestedAt = requestedAt;
     this.playStateUpdateTime = new Date();
 
     // Advance the state before emitting, so a payload that trips up the event
@@ -146,21 +159,26 @@ export default class SpotifyTrackHandler {
     const previousTrack = SpotifyTrackHandler.playingTrack(previous);
     const track = SpotifyTrackHandler.playingTrack(state);
 
-    // If Spotify started playing a track, starts playing a new track or resumes playing audio...
-    if (
-      state &&
-      track &&
-      (!previous || previousTrack?.id !== track.id || (!previous.is_playing && state.is_playing))
-    ) {
-      this.setNextTrackEvent(track, state);
+    if (track && state?.is_playing) {
+      const event = this.asTrackChangeEvent(track, state);
+      const startTime = event.startTime!.getTime();
+      const isNewTrack = previousTrack?.uri !== track.uri || !previous?.is_playing;
 
-      this.musicEmitter.emitSpotify('change_track', [
-        this.asTrackChangeEvent(track, state),
-      ] as TrackChangeEvent[]);
+      // A slow answer can only make the track seem less far than it is
+      const movedForward = this.startTime - startTime > FORWARD_THRESHOLD;
+      const movedBackward = requestedAt - state.progress_ms - this.startTime > BACKWARD_THRESHOLD;
 
-      logger.info(
-        `Now playing: ${track.artists.map((a) => a.name).join(', ')} - ${track.name} (${track.uri})`,
-      );
+      if (isNewTrack || movedForward || movedBackward) {
+        this.startTime = startTime;
+        this.setNextTrackEvent(track, state);
+        this.musicEmitter.emitSpotify(isNewTrack ? 'change_track' : 'seek_track', [event]);
+      }
+
+      if (isNewTrack) {
+        logger.info(
+          `Now playing: ${track.artists.map((a) => a.name).join(', ')} - ${track.name} (${track.uri})`,
+        );
+      }
     }
 
     // Ads and episodes keep is_playing true while carrying no track, so they

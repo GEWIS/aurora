@@ -6,7 +6,7 @@ import { LightsGroup, LightsMovingHeadWheel, LightsSwitch } from '../modules/lig
 import { RgbColor, WheelColor } from '../modules/lights/color-definitions';
 import { SparkleCreateParams } from '../modules/lights/effects/color/sparkle';
 import { StaticColorCreateParams } from '../modules/lights/effects/color/static-color';
-import { LightsTrackEffect } from '../modules/lights/entities/sequences/lights-track-effect';
+import { LightsSequence, LightsSequenceCue } from '../modules/lights/entities/sequences';
 import { LightsEffectsCreateParams } from '../modules/lights/effects';
 import { WaveCreateParams } from '../modules/lights/effects/color/wave';
 import { LightsScene, LightsSceneEffect } from '../modules/lights/entities/scenes';
@@ -429,8 +429,13 @@ export async function seedOpeningSequence(
   bar: LightsGroup,
   movingHeadsGEWIS: LightsGroup,
 ) {
-  const repo = getDataSource().getRepository(LightsTrackEffect);
-  const trackUri = 'spotify:track:22L7bfCiAkJo5xGSQgmiIO';
+  const sequence = await getDataSource().getRepository(LightsSequence).save({
+    trackUri: 'spotify:track:22L7bfCiAkJo5xGSQgmiIO',
+    title: 'All Of The Lights',
+    artist: 'Kanye West',
+    durationMs: 300000,
+  });
+  const cueRepo = getDataSource().getRepository(LightsSequenceCue);
 
   const addStep = async (
     effect: LightsEffectsCreateParams,
@@ -438,14 +443,16 @@ export async function seedOpeningSequence(
     duration: number,
     lightGroups: LightsGroup[],
   ) => {
-    await repo.save({
-      trackUri,
-      timestamp,
-      duration,
-      effect: effect.type,
-      effectProps: JSON.stringify(effect.props),
-      lightGroups,
-    } as LightsTrackEffect);
+    await cueRepo.save(
+      lightGroups.map((group) => ({
+        sequence,
+        group,
+        timestamp,
+        duration,
+        effectName: effect.type,
+        effectProps: JSON.stringify(effect.props),
+      })),
+    );
   };
 
   const allOfTheLights: SparkleCreateParams = {
@@ -468,42 +475,15 @@ export async function seedOpeningSequence(
   await addStep(borrelRuimte, 0, 14000, [room]);
   await addStep(borrelBar, 0, 14000, [bar]);
 
-  const registerDim = async (
-    dimStart: number,
-    dimEnd: number,
-    stepDuration: number,
-    dim = true,
-    effectRoom: StaticColorCreateParams = borrelRuimte,
-    effectBar: StaticColorCreateParams = borrelBar,
-  ) => {
-    const steps = Math.round((dimEnd - dimStart) / stepDuration);
-    await Promise.all(
-      new Array(Math.round(steps) + 1).fill(0).map(async (x, i) => {
-        const progression = Math.min(i / steps, 1);
-        const relativeBrightness = dim ? 0.8 * (1 - progression) : 0.8 * progression;
-        await addStep(
-          {
-            ...effectRoom,
-            props: { ...effectRoom.props, relativeBrightness },
-          },
-          dimStart + i * stepDuration,
-          stepDuration + 25,
-          [room],
-        );
-        await addStep(
-          {
-            ...effectBar,
-            props: { ...effectBar.props, relativeBrightness },
-          },
-          dimStart + i * stepDuration,
-          stepDuration + 25,
-          [bar],
-        );
-      }),
-    );
-  };
-
-  await registerDim(14000, 27500, 250);
+  await addStep(
+    { ...borrelRuimte, props: { ...borrelRuimte.props, dimTimeMs: 13500 } },
+    14000,
+    13500,
+    [room],
+  );
+  await addStep({ ...borrelBar, props: { ...borrelBar.props, dimTimeMs: 13500 } }, 14000, 13500, [
+    bar,
+  ]);
 
   // Keep SearchLight animation on till the moving-head only blackout.
   await addStep(
@@ -573,7 +553,7 @@ export async function seedOpeningSequence(
     4800,
     spots,
   );
-  await addStep(allOfTheLights, 94800, 1600, spots);
+  await addStep(allOfTheLights, 94800, 1200, spots);
   await addStep(
     { type: ColorEffects.Sparkle, props: { colors: [RgbColor.GREEN, RgbColor.BROWN] } },
     96000,
@@ -642,13 +622,14 @@ export async function seedOpeningSequence(
   ]);
 
   // Slowly turn on lights
-  await registerDim(
+  await addStep(
+    {
+      type: ColorEffects.StaticColor,
+      props: { color: RgbColor.UV, relativeBrightness: 0.8, brightenTimeMs: 13000 },
+    },
     231000,
-    244000,
-    250,
-    false,
-    { type: ColorEffects.StaticColor, props: { color: RgbColor.UV } },
-    { type: ColorEffects.StaticColor, props: { color: RgbColor.UV } },
+    13000,
+    spots,
   );
 
   await addStep(

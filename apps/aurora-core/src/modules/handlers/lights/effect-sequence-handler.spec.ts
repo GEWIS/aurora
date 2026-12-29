@@ -9,7 +9,7 @@ import {
 } from '../../lights/entities';
 import ColorsRgb from '../../lights/entities/colors-rgb';
 import Movement from '../../lights/entities/movement';
-import { LightsTrackEffect } from '../../lights/entities/sequences/lights-track-effect';
+import { LightsSequenceCue } from '../../lights/entities/sequences';
 import EffectSequenceHandler from './effect-sequence-handler';
 
 const find = vi.hoisted(() => vi.fn());
@@ -24,20 +24,19 @@ function rgb(): ColorsRgb {
   return Object.assign(new ColorsRgb(), { redChannel: 1, greenChannel: 2, blueChannel: 3 });
 }
 
-function trackEffect(
+function cue(
   group: LightsGroup,
   timestamp: number,
   duration: number,
-  effect: string,
+  effectName: string,
   props: object,
-): LightsTrackEffect {
-  return Object.assign(new LightsTrackEffect(), {
-    trackUri: TRACK,
+): LightsSequenceCue {
+  return Object.assign(new LightsSequenceCue(), {
+    groupId: group.id,
     timestamp,
     duration,
-    effect,
+    effectName,
     effectProps: JSON.stringify(props),
-    lightGroups: [group],
   });
 }
 
@@ -49,7 +48,7 @@ describe('EffectSequenceHandler', () => {
   let head: LightsMovingHeadRgb;
 
   const red = (timestamp: number, duration: number) =>
-    trackEffect(group, timestamp, duration, 'StaticColor', { color: 'red' });
+    cue(group, timestamp, duration, 'StaticColor', { color: 'red' });
 
   /** Play the track from the given position (in ms) and wait until its sequence is loaded */
   async function play(position = 0, trackURI = TRACK) {
@@ -111,7 +110,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should start with the effects active at the current position when resuming', async () => {
-    const finished = trackEffect(group, 0, 1000, 'StaticColor', { color: 'green' });
+    const finished = cue(group, 0, 1000, 'StaticColor', { color: 'green' });
     find.mockResolvedValue([finished, red(1000, 5000)]);
     await play(3000);
 
@@ -133,8 +132,8 @@ describe('EffectSequenceHandler', () => {
     const position = { variant: 'Relative', pan: 0.5, tilt: 0.5 };
     find.mockResolvedValue([
       red(0, 2000),
-      trackEffect(group, 0, 1000, 'FixedPosition', position),
-      trackEffect(group, 1500, 1500, 'FixedPosition', position),
+      cue(group, 0, 1000, 'FixedPosition', position),
+      cue(group, 1500, 1500, 'FixedPosition', position),
     ]);
     await play();
     outputAfter(0);
@@ -148,7 +147,7 @@ describe('EffectSequenceHandler', () => {
 
   it('should pass beats from the music emitter to the active effects', async () => {
     const props = { color: 'red', beatToggle: true };
-    find.mockResolvedValue([trackEffect(group, 0, 5000, 'StaticColor', props)]);
+    find.mockResolvedValue([cue(group, 0, 5000, 'StaticColor', props)]);
     await play();
     expect(outputAfter(0)).toEqual(OFF);
 
@@ -169,7 +168,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should not start a sequence that finishes loading after the music stopped', async () => {
-    let resolve: (sequence: LightsTrackEffect[]) => void = () => {};
+    let resolve: (sequence: LightsSequenceCue[]) => void = () => {};
     find.mockReturnValue(new Promise((r) => (resolve = r)));
     await play();
     emitter.emitSpotify('stop');
@@ -180,9 +179,9 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should ignore a slow sequence of a previous track', async () => {
-    let resolve: (sequence: LightsTrackEffect[]) => void = () => {};
+    let resolve: (sequence: LightsSequenceCue[]) => void = () => {};
     find.mockReturnValueOnce(new Promise((r) => (resolve = r)));
-    find.mockResolvedValueOnce([trackEffect(group, 0, 5000, 'StaticColor', { color: 'green' })]);
+    find.mockResolvedValueOnce([cue(group, 0, 5000, 'StaticColor', { color: 'green' })]);
     await play();
     await play(0, 'spotify:track:next');
     resolve([red(0, 5000)]);
@@ -232,7 +231,7 @@ describe('EffectSequenceHandler', () => {
     [...group.pars, ...group.movingHeadRgbs].forEach((f, i) =>
       Object.assign(f, { positionX: i, positionY: i }),
     );
-    find.mockImplementation(async () => [trackEffect(group, 1000, 6000, effect, props)]);
+    find.mockImplementation(async () => [cue(group, 1000, 6000, effect, props)]);
     const output = () => [par.toDmx(1), head.toDmx(1)];
     await play();
     outputAfter(1000);
@@ -251,7 +250,7 @@ describe('EffectSequenceHandler', () => {
 
   it('should continue a fade at the current position when resuming', async () => {
     const props = { color: 'red', dimTimeMs: 4000 };
-    find.mockImplementation(async () => [trackEffect(group, 1000, 4000, 'StaticColor', props)]);
+    find.mockImplementation(async () => [cue(group, 1000, 4000, 'StaticColor', props)]);
     await play();
     outputAfter(1500);
     emitter.emitSpotify('stop');
@@ -276,7 +275,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should only use the last load when lights groups are added shortly after each other', async () => {
-    const resolvers: ((sequence: LightsTrackEffect[]) => void)[] = [];
+    const resolvers: ((sequence: LightsSequenceCue[]) => void)[] = [];
     handler.removeEntity(group);
     await play();
     find.mockImplementation(() => new Promise((r) => resolvers.push(r)));
@@ -290,22 +289,34 @@ describe('EffectSequenceHandler', () => {
 
     handler.registerEntity(group);
     handler.registerEntity(other);
-    resolvers[1]([trackEffect(group, 0, 5000, 'StaticColor', { color: 'green' })]);
+    resolvers[1]([cue(group, 0, 5000, 'StaticColor', { color: 'green' })]);
     resolvers[0]([red(0, 5000)]);
     await vi.advanceTimersByTimeAsync(0);
 
     expect(outputAfter(100)).toEqual([0, 255, 0]);
   });
 
+  it('should only play a cue on its own lights group', async () => {
+    const other = Object.assign(new LightsGroup(), { id: 2 });
+    find.mockResolvedValue([
+      cue(other, 0, 5000, 'StaticColor', { color: 'green' }),
+      red(1000, 1000),
+    ]);
+    await play();
+
+    expect(outputAfter(500)).toEqual(OFF);
+    expect(outputAfter(500)).toEqual([255, 0, 0]);
+  });
+
   it('should skip unknown effects', async () => {
-    find.mockResolvedValue([trackEffect(group, 0, 5000, 'Unknown', {}), red(0, 5000)]);
+    find.mockResolvedValue([cue(group, 0, 5000, 'Unknown', {}), red(0, 5000)]);
     await play();
 
     expect(outputAfter(0)).toEqual([255, 0, 0]);
   });
 
   it('should stop a strobe without duration on all fixtures when the effect ends', async () => {
-    find.mockResolvedValue([trackEffect(group, 0, 1000, 'Strobe', {})]);
+    find.mockResolvedValue([cue(group, 0, 1000, 'Strobe', {})]);
     await play();
     outputAfter(0);
     expect([par.color.strobeEnabled(), head.color.strobeEnabled()]).toEqual([true, true]);
@@ -316,7 +327,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should only strobe for the remaining duration when joined halfway', async () => {
-    find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
+    find.mockResolvedValue([cue(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
     await play(2500);
     outputAfter(0);
 
@@ -329,7 +340,7 @@ describe('EffectSequenceHandler', () => {
   it.each([3000, 4000])(
     'should not strobe when joined at %i ms, after its duration',
     async (position) => {
-      find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
+      find.mockResolvedValue([cue(group, 1000, 5000, 'Strobe', { durationMs: 2000 })]);
       await play(position);
       outputAfter(0);
 
@@ -338,7 +349,7 @@ describe('EffectSequenceHandler', () => {
   );
 
   it('should keep strobing without duration when joined halfway', async () => {
-    find.mockResolvedValue([trackEffect(group, 1000, 5000, 'Strobe', {})]);
+    find.mockResolvedValue([cue(group, 1000, 5000, 'Strobe', {})]);
     await play(3000);
     outputAfter(0);
     outputAfter(2999);
@@ -347,7 +358,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should stop a strobe without duration when the music stops', async () => {
-    find.mockResolvedValue([trackEffect(group, 0, 5000, 'Strobe', {})]);
+    find.mockResolvedValue([cue(group, 0, 5000, 'Strobe', {})]);
     await play();
     outputAfter(0);
 
@@ -357,7 +368,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should stop a strobe without duration when its lights group is removed', async () => {
-    find.mockResolvedValue([trackEffect(group, 0, 5000, 'Strobe', {})]);
+    find.mockResolvedValue([cue(group, 0, 5000, 'Strobe', {})]);
     await play();
     outputAfter(0);
 
@@ -380,9 +391,11 @@ describe('EffectSequenceHandler', () => {
     });
     vi.spyOn(other, 'save').mockResolvedValue(other);
     handler.registerEntity(other);
-    const both = [red(0, 2000), red(3000, 2000)];
-    both.forEach((e) => (e.lightGroups = [group, other]));
-    find.mockResolvedValue(both);
+    find.mockResolvedValue(
+      [0, 3000].flatMap((timestamp) =>
+        [group, other].map((g) => cue(g, timestamp, 2000, 'StaticColor', { color: 'red' })),
+      ),
+    );
     await play();
     expect(outputAfter(100)).toEqual([255, 0, 0]);
 
@@ -406,8 +419,8 @@ describe('EffectSequenceHandler', () => {
   it('should keep a fixed position when an overlapping movement ends', async () => {
     const position = { variant: 'Relative', pan: 0.5, tilt: 0.5 };
     find.mockResolvedValue([
-      trackEffect(group, 0, 1000, 'FixedPosition', position),
-      trackEffect(group, 500, 5000, 'FixedPosition', position),
+      cue(group, 0, 1000, 'FixedPosition', position),
+      cue(group, 500, 5000, 'FixedPosition', position),
     ]);
     await play();
     outputAfter(500);

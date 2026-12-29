@@ -1,7 +1,7 @@
 import BaseLightsHandler from '../../lights/base-lights-handler';
 import { BeatEvent, TrackChangeEvent } from '../../events/music-emitter-events';
 import { LightsGroup } from '../../lights/entities';
-import { LightsTrackEffect } from '../../lights/entities/sequences/lights-track-effect';
+import { LightsSequenceCue } from '../../lights/entities/sequences';
 import LightsEffect from '../../lights/effects/lights-effect';
 import { getDataSource } from '../../../database';
 import { MusicEmitter } from '../../events';
@@ -22,8 +22,8 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
 
   private activeEffects: ActiveLightsGroupEffect[] = [];
 
-  /** Effects of the current track that have not started yet, ordered by timestamp */
-  private upcomingEffects: LightsTrackEffect[] = [];
+  /** Cues of the current track that have not started yet, ordered by timestamp */
+  private upcomingCues: LightsSequenceCue[] = [];
 
   constructor(private musicEmitter: MusicEmitter) {
     super();
@@ -33,25 +33,21 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
   }
 
   /**
-   * Start the given (planned) effect on all its lights groups that are registered to this handler
-   * @param trackEffect
+   * Start the effect of the given cue, if its lights group is registered to this handler
+   * @param cue
    * @private
    */
-  private startEffect(trackEffect: LightsTrackEffect) {
-    const lightsGroupIds = trackEffect.lightGroups.map((g) => g.id);
-    this.entities
-      .filter((e) => lightsGroupIds.includes(e.id))
-      .forEach((group) => {
-        const effect = databaseEffectToObject(group, trackEffect.effect, trackEffect.effectProps);
-        if (!effect) {
-          logger.error(
-            `Unknown effect "${trackEffect.effect}" in sequence (id: ${trackEffect.id}).`,
-          );
-          return;
-        }
-        effect.startAt(new Date(this.sequenceStart.getTime() + trackEffect.timestamp));
-        this.activeEffects.push({ effect, endMs: trackEffect.timestamp + trackEffect.duration });
-      });
+  private startCue(cue: LightsSequenceCue) {
+    const group = this.entities.find((e) => e.id === cue.groupId);
+    if (!group) return;
+
+    const effect = databaseEffectToObject(group, cue.effectName, cue.effectProps);
+    if (!effect) {
+      logger.error(`Unknown effect "${cue.effectName}" in sequence cue (id: ${cue.id}).`);
+      return;
+    }
+    effect.startAt(new Date(this.sequenceStart.getTime() + cue.timestamp));
+    this.activeEffects.push({ effect, endMs: cue.timestamp + cue.duration });
   }
 
   /**
@@ -62,7 +58,7 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
   private stopSequence() {
     this.currentTrack = null;
     this.activeEffects = [];
-    this.upcomingEffects = [];
+    this.upcomingCues = [];
   }
 
   /**
@@ -90,15 +86,9 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
       return false;
     });
 
-    while (
-      this.upcomingEffects.length > 0 &&
-      this.upcomingEffects[0].timestamp <= songProgression
-    ) {
-      const trackEffect = this.upcomingEffects.shift()!;
-      // Skip effects that are already over, e.g. when playback resumes halfway through the song
-      if (trackEffect.timestamp + trackEffect.duration > songProgression) {
-        this.startEffect(trackEffect);
-      }
+    while (this.upcomingCues.length > 0 && this.upcomingCues[0].timestamp <= songProgression) {
+      const cue = this.upcomingCues.shift()!;
+      if (cue.timestamp + cue.duration > songProgression) this.startCue(cue);
     }
 
     this.activeEffects.forEach(({ effect }) => effect.tick());
@@ -123,17 +113,16 @@ export default class EffectSequenceHandler extends BaseLightsHandler {
     this.currentTrack = track;
 
     getDataSource()
-      .getRepository(LightsTrackEffect)
+      .getRepository(LightsSequenceCue)
       .find({
-        where: { trackUri: trackURI },
-        relations: { lightGroups: true },
+        where: { sequence: { trackUri: trackURI, enabled: true } },
         order: { timestamp: 'ASC' },
       })
-      .then((sequence) => {
+      .then((cues) => {
         // The track was stopped or changed again while loading
         if (this.currentTrack !== track) return;
         this.sequenceStart = startTime;
-        this.upcomingEffects = sequence;
+        this.upcomingCues = cues;
       })
       .catch((e) => logger.error(e));
   }

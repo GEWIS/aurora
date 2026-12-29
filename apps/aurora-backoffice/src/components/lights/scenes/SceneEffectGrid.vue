@@ -262,46 +262,25 @@
 import { computed, ref, toRaw, watch } from 'vue';
 import {
   type CreateSceneParams,
-  type LightsEffectsColorCreateParams,
-  type LightsEffectsMovementCreateParams,
   type LightsSceneResponse,
   LightsSceneCycleTrigger,
-  MovementEffectsClassicRotate,
-  MovementEffectsRandomPosition,
-  MovementEffectsSearchLight,
-  MovementEffectsTableRotate,
-  MovementEffectsZigZag,
-  type RgbColor,
 } from '@gewis/aurora-api-client';
 import SceneEffectEditor, {
   type SceneEffectKind,
 } from '@/components/lights/scenes/SceneEffectEditor.vue';
 import { useColorStore } from '@/stores/color.store';
 import { useSubscriberStore } from '@/stores/subscriber.store';
-
-type SceneEffect = LightsEffectsColorCreateParams | LightsEffectsMovementCreateParams;
-
-const movementEffectTypes: string[] = [
-  MovementEffectsClassicRotate.CLASSIC_ROTATE,
-  MovementEffectsRandomPosition.RANDOM_POSITION,
-  MovementEffectsSearchLight.SEARCH_LIGHT,
-  MovementEffectsTableRotate.TABLE_ROTATE,
-  MovementEffectsZigZag.ZIG_ZAG,
-];
-
-const getEffectLabel = (effect: SceneEffect): string =>
-  effect.type.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
-
-const getEffectColors = (effect: SceneEffect): RgbColor[] => {
-  if ('colors' in effect.props) return effect.props.colors.filter((c) => c);
-  if ('color' in effect.props && effect.props.color) return [effect.props.color];
-  return [];
-};
+import {
+  getEffectColors,
+  getEffectLabel,
+  isMovementEffect,
+  type LightsEffect,
+} from '@/utils/effectUtils';
 
 interface CellEffect {
   key: number;
   kind: SceneEffectKind;
-  effect?: SceneEffect;
+  effect?: LightsEffect;
   valid: boolean;
 }
 
@@ -337,7 +316,7 @@ const cycleTriggerOptions = [
 ];
 
 let nextKey = 0;
-const newCellEffect = (kind: SceneEffectKind, effect?: SceneEffect): CellEffect => ({
+const newCellEffect = (kind: SceneEffectKind, effect?: LightsEffect): CellEffect => ({
   key: nextKey++,
   kind,
   effect,
@@ -370,7 +349,7 @@ const getRow = (groupId: number): GroupRow =>
   rows.value.find((r) => r.groupId === groupId) ?? addGroup(groupId);
 
 props.defaultScene?.effects.forEach(({ lightsGroups, step, ...effect }) => {
-  const kind = movementEffectTypes.includes(effect.type) ? 'movement' : 'color';
+  const kind = isMovementEffect(effect) ? 'movement' : 'color';
   lightsGroups.forEach(({ id }) =>
     getRow(id).steps[step].effects.push(newCellEffect(kind, effect)),
   );
@@ -388,7 +367,7 @@ const addEffect = (kind: SceneEffectKind) => {
   editingCell.value?.effects.push(newCellEffect(kind));
 };
 
-const pickEffect = (effect: CellEffect, picked: SceneEffect | undefined) => {
+const pickEffect = (effect: CellEffect, picked: LightsEffect | undefined) => {
   effect.effect = picked;
   if (picked && editingCell.value) editingCell.value.off = false;
 };

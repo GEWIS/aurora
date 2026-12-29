@@ -13,10 +13,14 @@ client.interceptors.response.use((response: Response) => {
     void response
       .clone()
       .json()
-      .then((err: HttpApiException) => {
+      .then((err: string | (HttpApiException & { reason?: string })) => {
+        if (typeof err === 'string') {
+          toastError({ title: 'Request refused', body: err });
+          return;
+        }
         toastError({
-          title: err.name,
-          body: err.message,
+          title: err.name ?? 'Request refused',
+          body: err.message ?? err.reason ?? '',
         });
         httpException = err;
       });

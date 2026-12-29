@@ -37,6 +37,7 @@ const model = computed<MenuItem[]>(() => {
 
   const showEffects = authStore.isInSecurityGroup('effects', 'base');
   const showScenes = authStore.isInSecurityGroup('scenes', 'base');
+  const showSequences = authStore.isInSecurityGroup('sequences', 'base');
   const showFixtures = authStore.isInSecurityGroup('handler', 'base');
 
   const showSettings = authStore.isInSecurityGroup('serverSettings', 'privileged');
@@ -78,6 +79,11 @@ const model = computed<MenuItem[]>(() => {
           label: 'Scenes',
           icon: 'pi pi-fw pi-sliders-h',
           to: '/lights/scenes',
+        },
+        showSequences && {
+          label: 'Sequences',
+          icon: 'pi pi-fw pi-wave-pulse',
+          to: '/lights/sequences',
         },
         showFixtures && { label: 'Fixtures', icon: 'pi pi-fw pi-bolt', to: '/lights/fixtures' },
       ].filter(Boolean),

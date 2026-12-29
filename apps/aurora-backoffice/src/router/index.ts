@@ -160,6 +160,28 @@ const router = createRouter({
               },
             },
             {
+              path: 'sequences',
+              component: () => import('@/views/Lights/SequencesController.vue'),
+              name: 'lightSequences',
+              meta: {
+                security: {
+                  securityGroup: 'sequences',
+                  securitySection: 'base',
+                },
+              },
+            },
+            {
+              path: 'sequences/:id',
+              component: () => import('@/views/Lights/SequenceEditor.vue'),
+              name: 'lightSequence',
+              meta: {
+                security: {
+                  securityGroup: 'sequences',
+                  securitySection: 'base',
+                },
+              },
+            },
+            {
               path: 'fixtures',
               component: () => import('@/views/Lights/FixtureOverview.vue'),
               name: 'fixturesOverview',

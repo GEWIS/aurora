@@ -39,19 +39,18 @@ import type {
 } from '@gewis/aurora-api-client';
 import ButtonDialogEffectColor from '@/components/lights/effects/button/ButtonDialogEffectColor.vue';
 import ButtonDialogEffectMovement from '@/components/lights/effects/button/ButtonDialogEffectMovement.vue';
-
-type SceneEffect = LightsEffectsColorCreateParams | LightsEffectsMovementCreateParams;
+import type { LightsEffect } from '@/utils/effectUtils';
 
 export type SceneEffectKind = 'color' | 'movement';
 
 const props = defineProps<{
   kind: SceneEffectKind;
   lightsGroupId: number;
-  defaultEffect?: SceneEffect;
+  defaultEffect?: LightsEffect;
 }>();
 
 const emit = defineEmits<{
-  'update:modelValue': [effect: SceneEffect | undefined];
+  'update:modelValue': [effect: LightsEffect | undefined];
   inputValid: [valid: boolean];
   remove: [];
 }>();
@@ -73,10 +72,10 @@ const defaultMovementProperties: LightsButtonEffectMovement | undefined =
       }
     : undefined;
 
-const effect = ref<SceneEffect | undefined>();
+const effect = ref<LightsEffect | undefined>();
 const childValid = ref<boolean>(false);
 
-const hasColors = (e: SceneEffect): boolean => {
+const hasColors = (e: LightsEffect): boolean => {
   if ('colors' in e.props) return e.props.colors.length > 0;
   if ('color' in e.props) return !!e.props.color;
   return true;

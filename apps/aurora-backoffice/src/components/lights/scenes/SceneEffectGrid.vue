@@ -195,6 +195,7 @@
   </div>
 
   <Dialog
+    :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
     closable
     close-on-escape
     :header="editing ? `${getGroupName(editing.row.groupId)} · step ${editing.step + 1}` : ''"

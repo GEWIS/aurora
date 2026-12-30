@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import _ from 'lodash';
 import {
   ColorEffectsStaticColor,
@@ -69,7 +69,6 @@ import EffectPropsGrid from '@/components/lights/effects/props/EffectPropsGrid.v
 import SceneEffectEditor from '@/components/lights/scenes/SceneEffectEditor.vue';
 import SequenceCueTimes from '@/components/lights/sequences/SequenceCueTimes.vue';
 import { useSubscriberStore } from '@/stores/subscriber.store';
-import { compactColorsKey } from '@/utils/compactColors';
 import { getEffectLabel, type LightsEffect } from '@/utils/effectUtils';
 import { formatExactTrackTime } from '@/utils/formatterUtils';
 import type { EditorCue } from '@/utils/sequenceUtils';
@@ -87,8 +86,6 @@ const emit = defineEmits<{
   inputValid: [valid: boolean];
   delete: [];
 }>();
-
-provide(compactColorsKey, true);
 
 const subscriberStore = useSubscriberStore();
 

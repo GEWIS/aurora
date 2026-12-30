@@ -32,13 +32,28 @@
           <div
             v-for="(lane, index) in group.lanes"
             :key="lane.kind"
-            class="px-3 flex flex-col sm:flex-row sm:items-center justify-between"
-            :class="lane.height"
+            class="px-3 flex justify-between"
+            :class="[
+              lane.height,
+              index === 0 ? 'flex-col sm:flex-row sm:items-center' : 'flex-row items-center',
+            ]"
           >
-            <span class="truncate text-sm font-semibold" :title="group.name">
-              {{ index === 0 ? group.name : '' }}
+            <span v-if="index === 0" class="truncate text-sm font-semibold" :title="group.name">
+              {{ group.name }}
             </span>
-            <span class="text-xs text-muted-color">{{ lane.label }}</span>
+            <Button
+              v-if="editable && index === group.lanes.length - 1"
+              :aria-label="`Remove ${group.name}`"
+              class="p-0! w-5! h-5!"
+              icon="pi pi-trash text-xs!"
+              severity="secondary"
+              text
+              title="Remove lights group"
+              @click="$emit('removeGroup', group.id, group.name)"
+            />
+            <span class="text-xs text-muted-color" :class="{ 'ml-auto': index > 0 }">
+              {{ lane.label }}
+            </span>
           </div>
         </div>
       </div>
@@ -69,11 +84,25 @@
             <div
               v-for="lane in group.lanes"
               :key="lane.kind"
+              :aria-label="`${group.name}, ${lane.label}`"
               class="lane relative bg-emphasis"
-              :class="lane.height"
+              :class="[lane.height, { 'cursor-copy': editable }]"
+              role="group"
               :style="{ width: `${width}px` }"
+              @click="(e) => onLaneClick(e, group.id, lane.kind)"
             >
-              <SequenceCueBlock v-for="cue in lane.cues" :key="cue.timestamp" :cue="cue" />
+              <SequenceCueBlock
+                v-for="cue in lane.cues"
+                :key="cue.key"
+                :aria-pressed="editable ? cue.key === selectedKey : undefined"
+                :class="{ 'cursor-pointer': editable }"
+                :cue="cue"
+                :role="editable ? 'button' : undefined"
+                :selected="cue.key === selectedKey"
+                :tabindex="editable ? 0 : undefined"
+                @click.stop="selectCue(cue)"
+                @focus="selectCue(cue)"
+              />
             </div>
           </div>
         </div>
@@ -84,11 +113,10 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { ColorEffectsStrobe, type SequenceCueParams } from '@gewis/aurora-api-client';
 import SequenceCueBlock from '@/components/lights/sequences/SequenceCueBlock.vue';
 import { useSubscriberStore } from '@/stores/subscriber.store';
-import { isMovementEffect } from '@/utils/effectUtils';
 import { formatTrackTime } from '@/utils/formatterUtils';
+import type { EditorCue, LaneKind } from '@/utils/sequenceUtils';
 
 const MIN_ZOOM = 2.5;
 const MAX_ZOOM = 160;
@@ -96,8 +124,17 @@ const MIN_MARK_WIDTH = 60;
 const MARK_INTERVALS = [1, 5, 10, 30, 60];
 
 const props = defineProps<{
-  cues: SequenceCueParams[];
+  cues: EditorCue[];
+  groupIds: number[];
   songLength: number;
+  selectedKey?: number;
+  editable: boolean;
+}>();
+
+const emit = defineEmits<{
+  select: [key: number];
+  add: [lightsGroupId: number, kind: LaneKind, position: number];
+  removeGroup: [lightsGroupId: number, name: string];
 }>();
 
 const subscriberStore = useSubscriberStore();
@@ -124,39 +161,38 @@ const zoom = async (factor: number) => {
   scroller.value!.scrollLeft = (scrollLeft + center) * factor - center;
 };
 
-const groups = computed(() => {
-  const cuesByGroup = new Map<number, SequenceCueParams[]>();
-  props.cues.forEach((cue) => {
-    const cues = cuesByGroup.get(cue.lightsGroupId);
-    if (cues) cues.push(cue);
-    else cuesByGroup.set(cue.lightsGroupId, [cue]);
-  });
+const selectCue = (cue: EditorCue) => {
+  if (props.editable) emit('select', cue.key);
+};
 
-  return [...cuesByGroup]
-    .sort(([a], [b]) => a - b)
-    .map(([id, cues]) => {
-      const isStrobe = (c: SequenceCueParams) => c.effect.type === ColorEffectsStrobe.STROBE;
-      const movement = cues.filter((c) => isMovementEffect(c.effect));
-      const hasMovement =
-        movement.length > 0 || subscriberStore.movingHeadLightsGroups.some((g) => g.id === id);
+const onLaneClick = (e: MouseEvent, lightsGroupId: number, kind: LaneKind) => {
+  if (!props.editable) return;
+  const { left } = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  emit('add', lightsGroupId, kind, ((e.clientX - left) / pixelsPerSecond.value) * 1000);
+};
+
+const LANES: { kind: LaneKind; label: string; height: string }[] = [
+  { kind: 'color', label: 'Color', height: 'h-9' },
+  { kind: 'movement', label: 'Movement', height: 'h-9' },
+  { kind: 'strobe', label: 'Strobe', height: 'h-6' },
+];
+
+const groups = computed(() =>
+  [...props.groupIds]
+    .sort((a, b) => a - b)
+    .map((id) => {
+      const cues = props.cues.filter((c) => c.lightsGroupId === id);
+      const hasMovingHeads = subscriberStore.movingHeadLightsGroups.some((g) => g.id === id);
       return {
         id,
         name: subscriberStore.lightsGroups.find((g) => g.id === id)?.name ?? `Group ${id}`,
-        lanes: [
-          {
-            kind: 'color',
-            label: 'Color',
-            height: 'h-9',
-            cues: cues.filter((c) => !isStrobe(c) && !isMovementEffect(c.effect)),
-          },
-          ...(hasMovement
-            ? [{ kind: 'movement', label: 'Movement', height: 'h-9', cues: movement }]
-            : []),
-          { kind: 'strobe', label: 'Strobe', height: 'h-6', cues: cues.filter(isStrobe) },
-        ],
+        lanes: LANES.map((lane) => ({
+          ...lane,
+          cues: cues.filter((c) => c.kind === lane.kind),
+        })).filter(({ kind, cues }) => kind !== 'movement' || hasMovingHeads || cues.length > 0),
       };
-    });
-});
+    }),
+);
 </script>
 
 <style scoped>

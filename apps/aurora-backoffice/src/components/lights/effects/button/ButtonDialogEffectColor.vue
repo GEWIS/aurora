@@ -12,6 +12,7 @@
       <label :for="`effect-type-${uid}`">Effect</label>
     </FloatLabel>
     <LightsGroupsSelect v-if="!fixedLightsGroupIds" v-model="lightsGroupIds" />
+    <slot />
   </EffectPropsGrid>
   <EffectPropsGrid>
     <EffectBackgroundPulse
@@ -38,6 +39,16 @@
       v-if="chosenEffect === ColorEffectsRandomColor.RANDOM_COLOR"
       :default-model-value="
         defaultProperties?.effectProps.type === ColorEffectsRandomColor.RANDOM_COLOR
+          ? defaultProperties.effectProps
+          : undefined
+      "
+      :show-colors="showColors"
+      @update:model-value="(e) => (effect = e)"
+    />
+    <EffectSingleFlood
+      v-if="chosenEffect === ColorEffectsSingleFlood.SINGLE_FLOOD"
+      :default-model-value="
+        defaultProperties?.effectProps.type === ColorEffectsSingleFlood.SINGLE_FLOOD
           ? defaultProperties.effectProps
           : undefined
       "
@@ -84,6 +95,7 @@ import {
   ColorEffectsBackgroundPulse,
   ColorEffectsBeatFadeOut,
   ColorEffectsRandomColor,
+  ColorEffectsSingleFlood,
   ColorEffectsSparkle,
   ColorEffectsStaticColor,
   ColorEffectsWave,
@@ -95,6 +107,7 @@ import EffectPropsGrid from '@/components/lights/effects/props/EffectPropsGrid.v
 import EffectBeatFadeOut from '@/components/lights/effects/color/EffectBeatFadeOut.vue';
 import EffectWave from '@/components/lights/effects/color/EffectWave.vue';
 import EffectStaticColor from '@/components/lights/effects/color/EffectStaticColor.vue';
+import EffectSingleFlood from '@/components/lights/effects/color/EffectSingleFlood.vue';
 import EffectSparkle from '@/components/lights/effects/color/EffectSparkle.vue';
 import EffectBackgroundPulse from '@/components/lights/effects/color/EffectBackgroundPulse.vue';
 import EffectRandomColor from '@/components/lights/effects/color/EffectRandomColor.vue';
@@ -130,8 +143,9 @@ const effect = ref<LightsEffectsColorCreateParams | undefined>(
 const effectOptions = computed(() => {
   return [
     { label: 'Background pulse', value: ColorEffectsBackgroundPulse.BACKGROUND_PULSE },
-    { label: 'BeatFadeOut', value: ColorEffectsBeatFadeOut.BEAT_FADE_OUT },
+    { label: 'Beat fade out', value: ColorEffectsBeatFadeOut.BEAT_FADE_OUT },
     { label: 'Random color', value: ColorEffectsRandomColor.RANDOM_COLOR },
+    { label: 'Single flood', value: ColorEffectsSingleFlood.SINGLE_FLOOD },
     { label: 'Sparkle', value: ColorEffectsSparkle.SPARKLE },
     { label: 'Static color', value: ColorEffectsStaticColor.STATIC_COLOR },
     { label: 'Wave', value: ColorEffectsWave.WAVE },

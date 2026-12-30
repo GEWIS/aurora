@@ -1,5 +1,24 @@
 <template>
-  <div class="@container col-span-full">
+  <div v-if="compact" class="col-span-full flex flex-col gap-2">
+    <span class="text-sm text-muted-color">
+      {{ singleColor ? 'Color' : 'Colors' }}: {{ modelValue.join(', ') || 'none' }}
+    </span>
+    <div class="flex flex-row flex-wrap gap-3 pl-1 pb-3">
+      <button
+        v-for="color in colors"
+        :key="color"
+        :aria-label="color"
+        :aria-pressed="modelValue.includes(color)"
+        class="w-[24px] h-[24px] rounded-full border border-surface-400 cursor-pointer outline-primary"
+        :class="{ 'outline-2 outline-offset-2': modelValue.includes(color) }"
+        :style="{ background: store.getHexColor(color) }"
+        :title="color"
+        type="button"
+        @click="handleColorClick(color)"
+      />
+    </div>
+  </div>
+  <div v-else class="@container col-span-full">
     <h4 class="m-1">
       <template v-if="singleColor">Color</template>
       <template v-else>
@@ -16,6 +35,7 @@
         :model-value="modelValue.includes(color as RgbColor)"
         :off-label="color"
         :on-label="color"
+        :readonly="singleColor && modelValue.includes(color as RgbColor)"
         :title="color"
         @click="handleColorClick(color as RgbColor)"
       >
@@ -30,11 +50,14 @@
 </template>
 
 <script setup lang="ts">
+import { inject } from 'vue';
 import { RgbColor } from '@gewis/aurora-api-client';
 import { useColorStore } from '@/stores/color.store';
 import ColorBox from '@/components/lights/effects/ColorBox.vue';
+import { compactColorsKey } from '@/utils/compactColors';
 
 const store = useColorStore();
+const compact = inject(compactColorsKey, false);
 
 const props = defineProps<{
   singleColor?: boolean;

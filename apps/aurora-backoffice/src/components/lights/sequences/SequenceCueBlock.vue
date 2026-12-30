@@ -1,12 +1,17 @@
 <template>
   <div
-    class="absolute inset-y-0.5 rounded border border-surface overflow-clip flex items-center text-xs font-medium"
+    :aria-label="`${label}, ${times}`"
+    class="absolute inset-y-0.5 rounded border overflow-clip flex items-center text-xs font-medium"
+    :class="[
+      isCueComplete(cue) ? 'border-surface' : 'border-dashed border-red-500',
+      { 'z-1 outline-2 outline-primary': selected },
+    ]"
     :style="{
       left: `calc(${cue.timestamp} * var(--ms-width))`,
       width: `calc(${cue.duration} * var(--ms-width))`,
       background: 'var(--p-content-background)',
     }"
-    :title="`${label}\n${formatTime(cue.timestamp)} – ${formatTime(cue.timestamp + cue.duration)}`"
+    :title="`${label}\n${times}`"
   >
     <svg
       v-if="fade"
@@ -44,27 +49,29 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ColorEffectsStaticColor, type SequenceCueParams } from '@gewis/aurora-api-client';
+import { ColorEffectsStaticColor } from '@gewis/aurora-api-client';
 import { useColorStore } from '@/stores/color.store';
 import { getEffectColors, getEffectLabel } from '@/utils/effectUtils';
-import { formatTrackTime } from '@/utils/formatterUtils';
+import { formatExactTrackTime } from '@/utils/formatterUtils';
+import { type EditorCue, isCueComplete } from '@/utils/sequenceUtils';
 
 // Thousands of sticky elements make scrolling and zooming very slow
 const MIN_STICKY_DURATION = 5000;
 
 const props = defineProps<{
-  cue: SequenceCueParams;
+  cue: EditorCue;
+  selected: boolean;
 }>();
 
 const colorStore = useColorStore();
 
 const colors = computed(() =>
-  getEffectColors(props.cue.effect).map((c) => colorStore.getHexColor(c)),
+  props.cue.effect ? getEffectColors(props.cue.effect).map((c) => colorStore.getHexColor(c)) : [],
 );
 
 const fade = computed(() => {
   const { effect, duration } = props.cue;
-  if (effect.type !== ColorEffectsStaticColor.STATIC_COLOR) return undefined;
+  if (effect?.type !== ColorEffectsStaticColor.STATIC_COLOR) return undefined;
 
   const { brightenTimeMs, dimTimeMs } = effect.props;
   if (dimTimeMs) {
@@ -77,11 +84,16 @@ const fade = computed(() => {
   return undefined;
 });
 
-const label = computed(() =>
-  [getEffectLabel(props.cue.effect), fade.value?.label].filter(Boolean).join(' · '),
-);
+const times = computed(() => {
+  const { timestamp, duration } = props.cue;
+  return `${formatExactTrackTime(timestamp)} – ${formatExactTrackTime(timestamp + duration)}`;
+});
 
-const formatTime = (ms: number) => `${formatTrackTime(ms)}.${Math.floor((ms % 1000) / 100)}`;
+const label = computed(() =>
+  props.cue.effect
+    ? [getEffectLabel(props.cue.effect), fade.value?.label].filter(Boolean).join(' · ')
+    : 'Pick an effect',
+);
 </script>
 
 <style scoped></style>

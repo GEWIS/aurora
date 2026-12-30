@@ -2,10 +2,10 @@
   <div class="flex flex-col gap-3 w-full">
     <FloatLabel variant="on">
       <InputNumber
-        class="w-full"
+        fluid
         :input-id="inputId"
         :invalid="invalid"
-        :max-fraction-digits="2"
+        :max-fraction-digits="Number.isInteger(step) ? 0 : 2"
         :min-fraction-digits="0"
         :model-value="draft"
         @update:model-value="(newValue) => onChange(newValue)"

@@ -1,36 +1,53 @@
 <template>
-  <EffectSettingsDialog can-save effect-name="SingleFlood" @save="handleAddEffect">
-    <SelectorRatioSlider
-      id="dimMilliseconds"
-      :max="3000"
-      :min="0"
-      name="Dim time (in ms)"
-      :step="100"
-      :value="dimMilliseconds"
-      @update="(newVal: number) => (dimMilliseconds = newVal)"
-    />
-  </EffectSettingsDialog>
+  <SelectorLightsColor
+    v-if="showColors"
+    :model-value="[settings.color ?? RgbColor.ORANGE]"
+    single-color
+    @update:model-value="([newVal]) => (settings.color = newVal)"
+  />
+  <SelectorRatioSlider
+    id="flood-dimMilliseconds"
+    :max="10000"
+    :min="0"
+    name="Dim time (in ms)"
+    :step="100"
+    :value="settings.dimMilliseconds ?? 500"
+    @update="(newVal: number) => (settings.dimMilliseconds = newVal)"
+  />
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { ColorEffectsSingleFlood } from '@gewis/aurora-api-client';
-import { useEffectsControllerStore } from '@/stores/effects-controller.store';
-import EffectSettingsDialog from '@/components/lights/effects/EffectSettingsDialog.vue';
+import { onMounted, shallowReactive, toRaw, watch } from 'vue';
+import {
+  ColorEffectsSingleFlood,
+  RgbColor,
+  type SingleFloodCreateParams,
+} from '@gewis/aurora-api-client';
+import SelectorLightsColor from '@/components/lights/effects/props/SelectorLightsColor.vue';
 import SelectorRatioSlider from '@/components/lights/effects/props/SelectorRatioSlider.vue';
 
-const store = useEffectsControllerStore();
+const props = defineProps<{
+  showColors: boolean;
+  defaultModelValue?: SingleFloodCreateParams;
+}>();
 
-const dimMilliseconds = ref<number>(500);
+const emit = defineEmits<{
+  'update:modelValue': [params: SingleFloodCreateParams];
+}>();
 
-const handleAddEffect = async () => {
-  await store.setColorEffect({
+const settings = shallowReactive<SingleFloodCreateParams['props']>({
+  ...toRaw(props.defaultModelValue?.props),
+});
+
+const handleChange = () => {
+  emit('update:modelValue', {
     type: ColorEffectsSingleFlood.SINGLE_FLOOD,
-    props: {
-      dimMilliseconds: dimMilliseconds.value,
-    },
+    props: { ...settings },
   });
 };
+
+watch(settings, handleChange);
+onMounted(handleChange);
 </script>
 
 <style scoped></style>

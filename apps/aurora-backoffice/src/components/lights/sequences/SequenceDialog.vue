@@ -121,7 +121,7 @@ import {
 } from '@gewis/aurora-api-client';
 import { useSequenceControllerStore } from '@/stores/sequence-controller.store';
 import { useSocketStore } from '@/stores/socket.store';
-import { formatTrackTime } from '@/utils/formatterUtils';
+import { formatExactTrackTime, parseTrackTime } from '@/utils/formatterUtils';
 
 const MAX_TEXT_LENGTH = 255;
 const MAX_DURATION = 2147483647;
@@ -165,15 +165,9 @@ const existing = computed(() =>
 );
 
 const durationMs = computed(() => {
-  const match = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(length.value.trim());
-  if (!match) return undefined;
-  const [, minutes, seconds, fraction = ''] = match;
-  const ms = Number(minutes) * 60_000 + Number(seconds) * 1000 + Number(fraction.padEnd(3, '0'));
-  return ms <= MAX_DURATION ? ms : undefined;
+  const ms = parseTrackTime(length.value);
+  return ms !== undefined && ms <= MAX_DURATION ? ms : undefined;
 });
-
-const formatLength = (ms: number) =>
-  formatTrackTime(ms) + (ms % 1000 ? `.${(ms % 1000).toString().padStart(3, '0')}` : '');
 
 const canSave = computed(
   () =>
@@ -220,7 +214,7 @@ const lookUp = async () => {
 
   title.value = data.title.slice(0, MAX_TEXT_LENGTH);
   artist.value = data.artist.slice(0, MAX_TEXT_LENGTH);
-  length.value = formatLength(data.durationMs);
+  length.value = formatExactTrackTime(data.durationMs);
   coverUrl.value = data.coverUrl;
   detailsTrackId = id;
 };
@@ -255,7 +249,7 @@ watch(
     link.value = original?.trackUri ?? '';
     title.value = original?.title ?? '';
     artist.value = original?.artist ?? '';
-    length.value = original ? formatLength(original.durationMs) : '';
+    length.value = original ? formatExactTrackTime(original.durationMs) : '';
     coverUrl.value = original?.coverUrl ?? null;
     detailsTrackId = trackId.value;
     void store.fetchSequences();

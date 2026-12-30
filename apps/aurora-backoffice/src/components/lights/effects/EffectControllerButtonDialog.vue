@@ -177,21 +177,23 @@ const handleSave = async () => {
   if (!propertiesValid.value || !properties.value) return;
 
   saveLoading.value = true;
+  let saved = false;
   if (!!props.button && props.button.id < 0) {
-    await store.createButtonEffect({
+    saved = await store.createButtonEffect({
       properties: properties.value,
       buttonId: props.button.buttonId,
       name: name.value,
+      icon: icon.value,
     });
   } else if (!!props.button && props.button?.id >= 0) {
-    await store.updateButtonEffect(props.button.id, {
+    saved = await store.updateButtonEffect(props.button.id, {
       name: name.value,
       icon: icon.value,
       properties: properties.value,
     });
   }
 
-  emit('close');
+  if (saved) emit('close');
   saveLoading.value = false;
 };
 

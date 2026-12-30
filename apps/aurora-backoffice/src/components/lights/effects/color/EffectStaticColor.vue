@@ -46,7 +46,11 @@
 
 <script setup lang="ts">
 import { computed, type ComputedRef, onMounted, shallowReactive, toRaw, useId, watch } from 'vue';
-import { ColorEffectsStaticColor, type StaticColorCreateParams } from '@gewis/aurora-api-client';
+import {
+  ColorEffectsStaticColor,
+  RgbColor,
+  type StaticColorCreateParams,
+} from '@gewis/aurora-api-client';
 import SelectorLightsColor from '@/components/lights/effects/props/SelectorLightsColor.vue';
 import SelectorBoolean from '@/components/lights/effects/props/SelectorBoolean.vue';
 import SelectorRatioSlider from '@/components/lights/effects/props/SelectorRatioSlider.vue';
@@ -83,7 +87,9 @@ const emit = defineEmits<{
   'update:modelValue': [params: StaticColorCreateParams];
 }>();
 
+// Core requires a color. Without a color field, it is replaced when the effect button is pressed.
 const settings = shallowReactive({
+  ...(!props.showColors && { color: RgbColor.WHITE }),
   ...toRaw(props.defaultModelValue?.props),
 } as StaticColorCreateParams['props']);
 

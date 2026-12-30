@@ -46,6 +46,13 @@ export const useSequenceControllerStore = defineStore('sequence-controller', {
       const { data } = await createSequence({ body });
       return data;
     },
+    async saveSequence(
+      id: number,
+      body: CreateSequenceParams,
+    ): Promise<SequenceResponse | undefined> {
+      const { data } = await updateSequence({ path: { id }, body });
+      return data;
+    },
     async updateDetails(
       sequenceId: number,
       changes: Partial<Omit<CreateSequenceParams, 'cues'>>,
@@ -61,8 +68,7 @@ export const useSequenceControllerStore = defineStore('sequence-controller', {
       }
 
       const { id, ...params } = current;
-      const { data } = await updateSequence({ path: { id }, body: { ...params, ...changes } });
-      return data;
+      return this.saveSequence(id, { ...params, ...changes });
     },
     async setEnabled(sequence: BaseSequenceResponse, enabled: boolean) {
       this.loading = true;

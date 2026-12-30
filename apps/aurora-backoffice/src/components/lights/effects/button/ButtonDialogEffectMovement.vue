@@ -12,6 +12,7 @@
       <label :for="`effect-type-${uid}`">Effect</label>
     </FloatLabel>
     <LightsGroupsSelect v-if="!fixedLightsGroupIds" v-model="lightsGroupIds" moving-heads-only />
+    <slot />
   </EffectPropsGrid>
   <EffectPropsGrid>
     <EffectClassicRotate
@@ -107,11 +108,11 @@ const effect = ref<LightsEffectsMovementCreateParams | undefined>(
 
 const effectOptions = computed(() => {
   return [
-    { label: 'ClassicRotate', value: MovementEffectsClassicRotate.CLASSIC_ROTATE },
-    { label: 'RandomPosition', value: MovementEffectsRandomPosition.RANDOM_POSITION },
-    { label: 'SearchLight', value: MovementEffectsSearchLight.SEARCH_LIGHT },
-    { label: 'TableRotate', value: MovementEffectsTableRotate.TABLE_ROTATE },
-    { label: 'ZigZag', value: MovementEffectsZigZag.ZIG_ZAG },
+    { label: 'Classic rotate', value: MovementEffectsClassicRotate.CLASSIC_ROTATE },
+    { label: 'Random position', value: MovementEffectsRandomPosition.RANDOM_POSITION },
+    { label: 'Search light', value: MovementEffectsSearchLight.SEARCH_LIGHT },
+    { label: 'Table rotate', value: MovementEffectsTableRotate.TABLE_ROTATE },
+    { label: 'Zig zag', value: MovementEffectsZigZag.ZIG_ZAG },
   ];
 });
 

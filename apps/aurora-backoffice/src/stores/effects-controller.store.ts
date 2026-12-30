@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import {
   applyLightsEffectColor,
   applyLightsEffectMovement,
+  ColorEffectsSingleFlood,
+  ColorEffectsStaticColor,
   createPredefinedLightsEffect,
   deletePredefinedLightsEffect,
   disableStrobeOnLightsGroup,
@@ -238,24 +240,29 @@ export const useEffectsControllerStore = defineStore('effectsController', {
         }
       }
     },
-    async createButtonEffect(params: LightsPredefinedEffectCreateParams) {
+    async createButtonEffect(params: LightsPredefinedEffectCreateParams): Promise<boolean> {
       const response = await createPredefinedLightsEffect({ body: params });
-      if (response.response?.ok && response.data) {
-        const index = this.buttonEffects.findIndex((e) => e.buttonId === response.data.buttonId);
-        if (index >= 0) {
-          this.buttonEffects.splice(index, 1, response.data);
-        } else {
-          this.buttonEffects.push(response.data);
-          this.buttonEffects.sort((a, b) => a.buttonId - b.buttonId);
-        }
-      }
-    },
-    async updateButtonEffect(id: number, body: LightsPredefinedEffectUpdateParams) {
-      const response = await updatePredefinedLightsEffect({ path: { id }, body });
-      if (response.response?.ok && response.data) {
-        const index = this.buttonEffects.findIndex((g) => g.id === id);
+      if (!response.response?.ok || !response.data) return false;
+
+      const index = this.buttonEffects.findIndex((e) => e.buttonId === response.data.buttonId);
+      if (index >= 0) {
         this.buttonEffects.splice(index, 1, response.data);
+      } else {
+        this.buttonEffects.push(response.data);
+        this.buttonEffects.sort((a, b) => a.buttonId - b.buttonId);
       }
+      return true;
+    },
+    async updateButtonEffect(
+      id: number,
+      body: LightsPredefinedEffectUpdateParams,
+    ): Promise<boolean> {
+      const response = await updatePredefinedLightsEffect({ path: { id }, body });
+      if (!response.response?.ok || !response.data) return false;
+
+      const index = this.buttonEffects.findIndex((g) => g.id === id);
+      this.buttonEffects.splice(index, 1, response.data);
+      return true;
     },
     async deleteButtonEffect(id: number) {
       const response = await deletePredefinedLightsEffect({ path: { id } });
@@ -297,6 +304,12 @@ export const useEffectsControllerStore = defineStore('effectsController', {
           const body: LightsEffectsColorCreateParams = button.properties.effectProps;
           if ('colors' in body.props) {
             body.props.colors = this.currentColors;
+          } else if (
+            this.currentColors.length > 0 &&
+            (body.type === ColorEffectsStaticColor.STATIC_COLOR ||
+              body.type === ColorEffectsSingleFlood.SINGLE_FLOOD)
+          ) {
+            body.props.color = this.currentColors[0];
           }
           await this.setColorEffect(body, button.properties.lightsGroupIds);
           return;

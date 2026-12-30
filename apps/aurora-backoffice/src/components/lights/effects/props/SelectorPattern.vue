@@ -1,5 +1,5 @@
 <template>
-  <FloatLabel class="w-full mt-1" variant="on">
+  <FloatLabel class="w-full" variant="on">
     <Select
       class="w-full"
       :input-id="inputId"

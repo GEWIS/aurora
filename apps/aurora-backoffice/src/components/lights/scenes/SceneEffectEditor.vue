@@ -17,14 +17,18 @@
         show-colors
         @input-valid="(v) => (childValid = v)"
         @update:model-value="(p) => (effect = p.effectProps)"
-      />
+      >
+        <slot />
+      </ButtonDialogEffectColor>
       <ButtonDialogEffectMovement
         v-else
         :default-properties="defaultMovementProperties"
         :fixed-lights-group-ids="[lightsGroupId]"
         @input-valid="(v) => (childValid = v)"
         @update:model-value="(p) => (effect = p.effectProps)"
-      />
+      >
+        <slot />
+      </ButtonDialogEffectMovement>
     </div>
   </Panel>
 </template>
@@ -39,7 +43,7 @@ import type {
 } from '@gewis/aurora-api-client';
 import ButtonDialogEffectColor from '@/components/lights/effects/button/ButtonDialogEffectColor.vue';
 import ButtonDialogEffectMovement from '@/components/lights/effects/button/ButtonDialogEffectMovement.vue';
-import type { LightsEffect } from '@/utils/effectUtils';
+import { hasRequiredColors, type LightsEffect } from '@/utils/effectUtils';
 
 export type SceneEffectKind = 'color' | 'movement';
 
@@ -75,14 +79,8 @@ const defaultMovementProperties: LightsButtonEffectMovement | undefined =
 const effect = ref<LightsEffect | undefined>();
 const childValid = ref<boolean>(false);
 
-const hasColors = (e: LightsEffect): boolean => {
-  if ('colors' in e.props) return e.props.colors.length > 0;
-  if ('color' in e.props) return !!e.props.color;
-  return true;
-};
-
 watch([effect, childValid], () => {
-  emit('inputValid', childValid.value && !!effect.value && hasColors(effect.value));
+  emit('inputValid', childValid.value && !!effect.value && hasRequiredColors(effect.value));
   emit('update:modelValue', effect.value);
 });
 </script>

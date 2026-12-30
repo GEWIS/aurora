@@ -1,5 +1,15 @@
 <template>
   <AppContainer icon="pi-wave-pulse" title="Sequences">
+    <template #header>
+      <Button
+        v-if="isPrivileged"
+        icon="pi pi-plus"
+        label="New sequence"
+        severity="success"
+        size="small"
+        @click="creating = true"
+      />
+    </template>
     <DataTable :loading="store.loading" :value="store.sequences">
       <template #empty>
         {{
@@ -62,15 +72,18 @@
         </template>
       </Column>
     </DataTable>
+    <SequenceDialog v-model:visible="creating" @saved="openSequence" />
   </AppContainer>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import type { BaseSequenceResponse } from '@gewis/aurora-api-client';
 import { useSequenceControllerStore } from '@/stores/sequence-controller.store';
 import { useAuthStore } from '@/stores/auth.store';
 import SequenceDeleteButton from '@/components/lights/sequences/SequenceDeleteButton.vue';
+import SequenceDialog from '@/components/lights/sequences/SequenceDialog.vue';
 import AppContainer from '@/layout/AppContainer.vue';
 import { formatTrackTime } from '@/utils/formatterUtils';
 
@@ -79,6 +92,12 @@ void store.initPage();
 
 const authStore = useAuthStore();
 const isPrivileged = computed(() => authStore.isInSecurityGroup('sequences', 'privileged'));
+
+const creating = ref<boolean>(false);
+
+const router = useRouter();
+const openSequence = ({ id }: BaseSequenceResponse) =>
+  router.push({ name: 'lightSequence', params: { id } });
 </script>
 
 <style scoped></style>

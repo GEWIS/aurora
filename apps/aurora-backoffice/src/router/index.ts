@@ -174,6 +174,7 @@ const router = createRouter({
               path: 'sequences/:id',
               component: () => import('@/views/Lights/SequenceEditor.vue'),
               name: 'lightSequence',
+              props: true,
               meta: {
                 security: {
                   securityGroup: 'sequences',

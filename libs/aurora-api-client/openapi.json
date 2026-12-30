@@ -784,6 +784,32 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"SpotifyTrackResponse": {
+				"properties": {
+					"title": {
+						"type": "string"
+					},
+					"artist": {
+						"type": "string"
+					},
+					"coverUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"durationMs": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": [
+					"title",
+					"artist",
+					"coverUrl",
+					"durationMs"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"HexColor": {
 				"type": "string"
 			},
@@ -8292,6 +8318,65 @@
 					}
 				],
 				"parameters": []
+			}
+		},
+		"/spotify/tracks/{id}": {
+			"get": {
+				"operationId": "GetSpotifyTrack",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpotifyTrackResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"reason": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"reason"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "Get the details of a track",
+				"tags": [
+					"Spotify"
+				],
+				"security": [
+					{
+						"local": [
+							"admin",
+							"avico"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"description": "Spotify ID of the track",
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9]+$"
+						}
+					}
+				]
 			}
 		},
 		"/spotify/skip": {

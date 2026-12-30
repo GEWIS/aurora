@@ -1,6 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import supertest from 'supertest';
+import type { SpotifyApi } from '@fostertheweb/spotify-web-sdk';
+import { SpotifyApiHandler } from '@aurora/modules/spotify';
 import { TestEnvironment, type TestApp } from '../shared/test-app';
-import { expectApiError } from '../shared/response-matchers';
+import { expectApiError, expectValidationError } from '../shared/response-matchers';
 import { createIntegrationKey } from '../shared/api-key';
 
 let testApp: TestApp;
@@ -177,6 +180,92 @@ describe('GET /api/spotify/currently-playing', () => {
 
     // ASSERT
     expect(res.status).toBe(500);
+  });
+});
+
+describe('GET /api/spotify/tracks/{id}', () => {
+  const track = {
+    name: 'Song',
+    artists: [{ name: 'First' }, { name: 'Second' }],
+    album: { images: [{ url: 'https://example.com/large.jpg' }, { url: 'small' }] },
+    duration_ms: 222_973,
+  };
+
+  function mockSpotify(get: (id: string) => Promise<object>) {
+    const getTrack = vi.fn(get);
+    vi.spyOn(SpotifyApiHandler.getInstance(), 'client', 'get').mockReturnValue({
+      tracks: { get: getTrack },
+    } as unknown as SpotifyApi);
+    return getTrack;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns 401 without auth', async () => {
+    expectApiError(await testApp.unauthorizedAgent.get('/api/spotify/tracks/abc'), 401);
+  });
+
+  it.each([
+    ['avico', 200],
+    ['board', 403],
+    ['bac', 403],
+  ])('answers %s with %i', async (role, status) => {
+    mockSpotify(async () => track);
+    const agent = supertest.agent(testApp.app);
+    await agent.post('/api/auth/mock').send({ id: role, name: role, roles: [role] });
+
+    expect((await agent.get('/api/spotify/tracks/abc')).status).toBe(status);
+  });
+
+  it('returns the details of the track', async () => {
+    const getTrack = mockSpotify(async () => track);
+
+    const res = await testApp.authorizedAgent.get('/api/spotify/tracks/abc');
+
+    expect(getTrack).toHaveBeenCalledWith('abc');
+    expect(res.body).toEqual({
+      title: 'Song',
+      artist: 'First, Second',
+      coverUrl: 'https://example.com/large.jpg',
+      durationMs: 222_973,
+    });
+  });
+
+  it('returns no cover when the album has none', async () => {
+    mockSpotify(async () => ({ ...track, album: { images: [] } }));
+
+    const res = await testApp.authorizedAgent.get('/api/spotify/tracks/abc');
+
+    expect(res.body.coverUrl).toBeNull();
+  });
+
+  it('gives a reason when Spotify is not connected', async () => {
+    const res = await testApp.authorizedAgent.get('/api/spotify/tracks/abc');
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ reason: 'Spotify is not connected.' });
+  });
+
+  it('gives a reason when Spotify gives an error', async () => {
+    mockSpotify(async () => {
+      throw new Error('Unrecognised response code: 404');
+    });
+
+    const res = await testApp.authorizedAgent.get('/api/spotify/tracks/abc');
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ reason: 'Spotify could not find this song.' });
+  });
+
+  it('refuses an ID that would change the request to Spotify', async () => {
+    const getTrack = mockSpotify(async () => track);
+
+    const res = await testApp.authorizedAgent.get('/api/spotify/tracks/abc%2F..%2F..%2Fme');
+
+    expectValidationError(res);
+    expect(getTrack).not.toHaveBeenCalled();
   });
 });
 

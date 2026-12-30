@@ -11,6 +11,7 @@ import SpotifyTrackHandler from './spotify-track-handler';
 import { securityGroups } from '../../helpers/security-groups';
 import { HttpStatusCode } from 'axios';
 import { Security } from '../auth';
+import logger from '../../logger';
 
 interface SpotifyUserResponse {
   id: number;
@@ -19,6 +20,13 @@ interface SpotifyUserResponse {
   name: string;
   spotifyId: string;
   active: boolean;
+}
+
+interface SpotifyTrackResponse {
+  title: string;
+  artist: string;
+  coverUrl: string | null;
+  durationMs: number;
 }
 
 @injectable()
@@ -192,6 +200,38 @@ export class SpotifyController extends Controller {
   @Get('currently-playing')
   public getSpotifyCurrentlyPlaying() {
     return this.spotifyTrackHandler.musicEmitter.getCurrentlyPlayingTrack;
+  }
+
+  /**
+   * Get the details of a track
+   * @param id Spotify ID of the track
+   * @pattern id ^[A-Za-z0-9]+$
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.sequences.privileged)
+  @Get('tracks/{id}')
+  public async getSpotifyTrack(
+    id: string,
+    @Res() notFoundResponse: TsoaResponse<HttpStatusCode.NotFound, { reason: string }>,
+  ): Promise<SpotifyTrackResponse> {
+    const { client } = this.spotifyApiHandler;
+    if (!client) {
+      return notFoundResponse(HttpStatusCode.NotFound, { reason: 'Spotify is not connected.' });
+    }
+
+    try {
+      const track = await client.tracks.get(id);
+      return {
+        title: track.name,
+        artist: track.artists.map((a) => a.name).join(', '),
+        coverUrl: track.album.images[0]?.url ?? null,
+        durationMs: track.duration_ms,
+      };
+    } catch (e) {
+      logger.warn(`Could not get Spotify track: ${String(e)}`);
+      return notFoundResponse(HttpStatusCode.NotFound, {
+        reason: 'Spotify could not find this song.',
+      });
+    }
   }
 
   /**

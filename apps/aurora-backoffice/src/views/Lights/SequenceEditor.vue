@@ -19,6 +19,16 @@
       <div class="flex flex-row gap-2 items-center text-muted-color">
         {{ [sequence.artist, formatTrackTime(sequence.durationMs)].filter(Boolean).join(' · ') }}
         <Tag v-if="!sequence.enabled" severity="secondary" value="Draft" />
+        <Button
+          v-if="isPrivileged"
+          aria-label="Change song"
+          icon="pi pi-pencil"
+          severity="secondary"
+          size="small"
+          text
+          title="Change song"
+          @click="changingSong = true"
+        />
       </div>
       <SequenceTimeline
         v-if="sequence.cues.length > 0"
@@ -26,29 +36,50 @@
         :song-length="sequence.durationMs"
       />
       <span v-else class="text-muted-color">This sequence has no cues yet.</span>
+      <SequenceDialog
+        v-model:visible="changingSong"
+        :original-sequence="sequence"
+        @saved="(s) => (sequence = s)"
+      />
     </div>
   </AppContainer>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, ref, watch } from 'vue';
 import type { SequenceResponse } from '@gewis/aurora-api-client';
 import { useSequenceControllerStore } from '@/stores/sequence-controller.store';
+import { useAuthStore } from '@/stores/auth.store';
+import SequenceDialog from '@/components/lights/sequences/SequenceDialog.vue';
 import SequenceTimeline from '@/components/lights/sequences/SequenceTimeline.vue';
 import AppContainer from '@/layout/AppContainer.vue';
 import { formatTrackTime } from '@/utils/formatterUtils';
 
+const props = defineProps<{
+  id: string;
+}>();
+
 const store = useSequenceControllerStore();
-const route = useRoute();
+
+const authStore = useAuthStore();
+const isPrivileged = computed(() => authStore.isInSecurityGroup('sequences', 'privileged'));
 
 const loading = ref<boolean>(true);
 const sequence = ref<SequenceResponse>();
+const changingSong = ref<boolean>(false);
 
-void store
-  .fetchSequence(Number(route.params.id))
-  .then((s) => (sequence.value = s))
-  .finally(() => (loading.value = false));
+watch(
+  () => props.id,
+  async (id) => {
+    loading.value = true;
+    changingSong.value = false;
+    const result = await store.fetchSequence(Number(id));
+    if (id !== props.id) return;
+    sequence.value = result;
+    loading.value = false;
+  },
+  { immediate: true },
+);
 </script>
 
 <style scoped></style>

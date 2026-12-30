@@ -1,12 +1,15 @@
 import { defineStore } from 'pinia';
 import {
   type BaseSequenceResponse,
+  type CreateSequenceParams,
   type SequenceResponse,
+  createSequence,
   deleteSequence,
   getAllSequences,
   getSingleSequence,
   updateSequence,
 } from '@gewis/aurora-api-client';
+import { toastError } from '@/utils/toastHandler';
 
 interface SequenceControllerStore {
   sequences: BaseSequenceResponse[];
@@ -39,18 +42,33 @@ export const useSequenceControllerStore = defineStore('sequence-controller', {
       const { data } = await getSingleSequence({ path: { id } });
       return data || undefined;
     },
+    async createSequence(body: CreateSequenceParams): Promise<SequenceResponse | undefined> {
+      const { data } = await createSequence({ body });
+      return data;
+    },
+    async updateDetails(
+      sequenceId: number,
+      changes: Partial<Omit<CreateSequenceParams, 'cues'>>,
+    ): Promise<SequenceResponse | undefined> {
+      // Saving replaces all cues, so they have to be sent as well
+      const current = await this.fetchSequence(sequenceId);
+      if (!current) {
+        toastError({
+          title: 'Not saved',
+          body: 'This sequence could not be loaded. It may have been deleted.',
+        });
+        return undefined;
+      }
+
+      const { id, ...params } = current;
+      const { data } = await updateSequence({ path: { id }, body: { ...params, ...changes } });
+      return data;
+    },
     async setEnabled(sequence: BaseSequenceResponse, enabled: boolean) {
       this.loading = true;
       sequence.enabled = enabled;
       try {
-        // The list has no cues, but saving replaces all of them
-        const current = await this.fetchSequence(sequence.id);
-        let saved = false;
-        if (current) {
-          const { id, ...params } = current;
-          const { error } = await updateSequence({ path: { id }, body: { ...params, enabled } });
-          saved = !error;
-        }
+        const saved = await this.updateDetails(sequence.id, { enabled });
         if (!saved) sequence.enabled = !enabled;
         await this.fetchSequences();
       } finally {

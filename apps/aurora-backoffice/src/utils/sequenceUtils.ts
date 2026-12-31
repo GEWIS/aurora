@@ -6,7 +6,6 @@ export const TIME_STEP = 500;
 const MIN_EXACT_DURATION = 50;
 
 export type LaneKind = 'color' | 'movement' | 'strobe';
-export type DragMode = 'move' | 'resize';
 
 export interface EditorCue {
   key: number;
@@ -21,6 +20,11 @@ export const isSameLane = (
   a: Pick<EditorCue, 'lightsGroupId' | 'kind'>,
   b: Pick<EditorCue, 'lightsGroupId' | 'kind'>,
 ): boolean => a.lightsGroupId === b.lightsGroupId && a.kind === b.kind;
+
+export const isOverlapping = (a: EditorCue, b: EditorCue): boolean =>
+  isSameLane(a, b) &&
+  a.timestamp < b.timestamp + b.duration &&
+  b.timestamp < a.timestamp + a.duration;
 
 export const isCueComplete = ({ effect }: EditorCue): boolean =>
   !!effect && hasRequiredColors(effect);
@@ -65,24 +69,46 @@ export const setCueTimes = (cue: EditorCue, timestamp: number, duration: number)
 // Without enough space, the minimum wins, so that a cue never gets a negative time or length
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-/** Drag the start (move) or the end (resize) of a cue to a position, as far as its lane allows */
-export const dragCue = (
-  cues: EditorCue[],
+/** Move cues together, until the first one hits another cue or the start or end of the song */
+export const moveCues = (
+  moving: EditorCue[],
+  others: EditorCue[],
+  delta: number,
+  songLength: number,
+): EditorCue[] => {
+  const keys = new Set(moving.map((c) => c.key));
+  const lanes = _.groupBy([...moving, ...others], (c) => `${c.lightsGroupId} ${c.kind}`);
+  let min = -Infinity;
+  let max = Infinity;
+  for (const lane of Object.values(lanes)) {
+    let previousEnd = 0;
+    let previousMoves = false;
+    for (const cue of _.sortBy(lane, 'timestamp')) {
+      const moves = keys.has(cue.key);
+      if (moves && !previousMoves) min = Math.max(min, previousEnd - cue.timestamp);
+      if (!moves && previousMoves) max = Math.min(max, cue.timestamp - previousEnd);
+      previousEnd = cue.timestamp + cue.duration;
+      previousMoves = moves;
+    }
+    if (previousMoves) max = Math.min(max, songLength - previousEnd);
+  }
+  const allowed = clamp(delta, min, max);
+  return moving.map((c) => ({ ...c, timestamp: c.timestamp + allowed }));
+};
+
+export const resizeCue = (
   cue: EditorCue,
-  mode: DragMode,
+  others: EditorCue[],
   position: number,
   songLength: number,
   exact: boolean,
 ): EditorCue => {
-  const step = exact ? 1 : TIME_STEP;
-  const target = Math.round(position / step) * step;
-  const others = cues.filter((c) => c.key !== cue.key && isSameLane(c, cue));
-  const space = getFreeSpace(others, cue.timestamp, songLength);
-
-  if (mode === 'move') {
-    return { ...cue, timestamp: clamp(target, space.start, space.end - cue.duration) };
-  }
+  const lane = others.filter((c) => isSameLane(c, cue));
   const minDuration = Math.min(cue.duration, exact ? MIN_EXACT_DURATION : TIME_STEP);
-  const end = clamp(target, cue.timestamp + minDuration, space.end);
+  const end = clamp(
+    position,
+    cue.timestamp + minDuration,
+    getFreeSpace(lane, cue.timestamp, songLength).end,
+  );
   return setCueTimes(cue, cue.timestamp, end - cue.timestamp);
 };

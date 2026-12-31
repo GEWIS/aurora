@@ -1,7 +1,7 @@
 <template>
   <div
     :aria-label="`${label}, ${times}`"
-    class="absolute inset-y-0.5 rounded border overflow-clip [overflow-clip-margin:1px] flex items-center text-xs font-medium"
+    class="absolute inset-y-0.5 focus-visible:z-1 rounded border overflow-clip [overflow-clip-margin:1px] flex items-center text-xs font-medium"
     :class="[
       isCueComplete(cue) ? 'border-surface' : 'border-dashed border-red-500',
       { 'z-1 outline-2 outline-primary': selected },

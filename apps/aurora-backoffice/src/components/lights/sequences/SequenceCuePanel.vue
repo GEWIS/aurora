@@ -1,19 +1,5 @@
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-row gap-3 items-center border-b border-surface pb-2">
-      <span class="font-semibold">{{ cue.effect ? getEffectLabel(cue.effect) : 'New cue' }}</span>
-      <span class="text-sm text-muted-color">{{ laneName }}</span>
-      <Button
-        class="ml-auto shrink-0"
-        icon="pi pi-trash"
-        label="Delete cue"
-        severity="danger"
-        size="small"
-        text
-        @click="$emit('delete')"
-      />
-    </div>
-
     <EffectPropsGrid v-if="cue.kind === 'strobe'">
       <SequenceCueTimes :cue="cue" :cues="cues" :song-length="songLength" @change="changeTimes" />
       <span class="col-span-full @[56rem]:col-span-2 self-center text-sm text-muted-color">
@@ -68,8 +54,7 @@ import {
 import EffectPropsGrid from '@/components/lights/effects/props/EffectPropsGrid.vue';
 import SceneEffectEditor from '@/components/lights/scenes/SceneEffectEditor.vue';
 import SequenceCueTimes from '@/components/lights/sequences/SequenceCueTimes.vue';
-import { useSubscriberStore } from '@/stores/subscriber.store';
-import { getEffectLabel, type LightsEffect } from '@/utils/effectUtils';
+import type { LightsEffect } from '@/utils/effectUtils';
 import { formatExactTrackTime } from '@/utils/formatterUtils';
 import { type EditorCue, setCueTimes } from '@/utils/sequenceUtils';
 
@@ -84,16 +69,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:cue': [cue: EditorCue];
   inputValid: [valid: boolean];
-  delete: [];
 }>();
-
-const subscriberStore = useSubscriberStore();
-
-const laneName = computed(() => {
-  const { lightsGroupId, kind } = props.cue;
-  const group = subscriberStore.lightsGroups.find((g) => g.id === lightsGroupId);
-  return `${group?.name ?? `Group ${lightsGroupId}`} · ${kind}`;
-});
 
 const isEditable = computed(() => {
   const type = props.cue.effect?.type;

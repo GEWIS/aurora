@@ -68,12 +68,14 @@
         :cues="cues"
         :editable="isPrivileged"
         :group-ids="groupIds"
-        :selected-key="selectedKey"
+        :playhead="Math.min(playhead, sequence.durationMs)"
+        :selected-keys="selectedKeys"
         :song-length="sequence.durationMs"
         @add="addCue"
-        @change="changeCue"
+        @change="changeCues"
         @remove-group="removeGroup"
-        @select="(key) => (selectedKey = key)"
+        @seek="(position) => (playhead = position)"
+        @select="(keys) => (selectedKeys = keys)"
       />
       <Select
         v-if="isPrivileged && availableGroups.length > 0"
@@ -91,22 +93,31 @@
       <div
         v-if="isPrivileged && groupIds.length > 0"
         ref="panel"
-        class="sticky bottom-0 z-2 max-h-[45vh] overflow-y-auto rounded-lg border border-surface p-4"
+        class="sticky bottom-0 z-2 max-h-[45vh] overflow-y-auto rounded-lg border border-surface p-4 flex flex-col gap-4"
         :style="{ background: 'var(--p-card-background)' }"
       >
+        <SequenceSelectionBar
+          v-if="selectedCues.length > 0"
+          :can-paste="copiedCues.length > 0"
+          :cues="selectedCues"
+          @copy="copySelected"
+          @copy-to-group="copyToGroup"
+          @delete="deleteSelected"
+          @paste="paste"
+        />
         <SequenceCuePanel
           v-if="selectedCue"
           :key="selectedCue.key"
           :cue="selectedCue"
           :cues="cues"
           :song-length="sequence.durationMs"
-          @delete="deleteSelected()"
           @input-valid="(v) => (panelValid = v)"
-          @update:cue="changeCue"
+          @update:cue="(cue) => changeCues([cue])"
         />
-        <span v-else class="text-sm text-muted-color">
+        <span v-else-if="selectedCues.length === 0" class="text-sm text-muted-color">
           Click a cue to change it, or an empty spot in the timeline to add one. Drag a cue to move
-          it, or its right edge to change the length. Hold Alt for exact times.
+          it, or its right edge to change the length. Hold Alt for exact times. Ctrl + click or
+          Shift + click selects several cues.
         </span>
       </div>
       <SequenceDialog
@@ -129,18 +140,21 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import SequenceCuePanel from '@/components/lights/sequences/SequenceCuePanel.vue';
 import SequenceDialog from '@/components/lights/sequences/SequenceDialog.vue';
+import SequenceSelectionBar from '@/components/lights/sequences/SequenceSelectionBar.vue';
 import SequenceTimeline from '@/components/lights/sequences/SequenceTimeline.vue';
 import AppContainer from '@/layout/AppContainer.vue';
 import { isMovementEffect } from '@/utils/effectUtils';
-import { formatTrackTime } from '@/utils/formatterUtils';
+import { formatExactTrackTime, formatTrackTime } from '@/utils/formatterUtils';
 import {
   type EditorCue,
   getFreeSpace,
   isCueComplete,
+  isOverlapping,
   isSameLane,
   type LaneKind,
   TIME_STEP,
 } from '@/utils/sequenceUtils';
+import { toastError } from '@/utils/toastHandler';
 
 const NEW_CUE_DURATION = 4000;
 
@@ -162,12 +176,17 @@ const changingSong = ref<boolean>(false);
 const cues = shallowRef<EditorCue[]>([]);
 const savedCues = shallowRef<EditorCue[]>([]);
 const groupIds = ref<number[]>([]);
-const selectedKey = ref<number>();
+const selectedKeys = shallowRef<Set<number>>(new Set());
+const copiedCues = shallowRef<EditorCue[]>([]);
+const playhead = ref<number>(0);
 const panel = ref<HTMLElement>();
 const panelValid = ref<boolean>(true);
 let nextKey = 0;
 
-const selectedCue = computed(() => cues.value.find((c) => c.key === selectedKey.value));
+const selectedCues = computed(() => cues.value.filter((c) => selectedKeys.value.has(c.key)));
+const selectedCue = computed(() =>
+  selectedCues.value.length === 1 ? selectedCues.value[0] : undefined,
+);
 const isDirty = computed(() => !_.isEqual(cues.value, savedCues.value));
 const nrIncomplete = computed(() => cues.value.filter((c) => !isCueComplete(c)).length);
 const nrAfterEnd = computed(() => {
@@ -185,10 +204,14 @@ const availableGroups = computed(() =>
   subscriberStore.lightsGroups.filter((g) => !groupIds.value.includes(g.id)),
 );
 
-watch(selectedKey, () => (panelValid.value = true), { flush: 'sync' });
+watch(
+  () => selectedCue.value?.key,
+  () => (panelValid.value = true),
+  { flush: 'sync' },
+);
 
 watch(
-  selectedKey,
+  () => selectedCue.value?.key,
   async () => {
     await nextTick();
     // The panel grows over the lowest lanes, so it can cover the cue that was clicked
@@ -208,7 +231,9 @@ watch(
     sequence.value = undefined;
     cues.value = [];
     savedCues.value = [];
-    selectedKey.value = undefined;
+    selectedKeys.value = new Set();
+    copiedCues.value = [];
+    playhead.value = 0;
     const result = await store.fetchSequence(Number(id));
     if (id !== props.id) return;
     sequence.value = result;
@@ -227,8 +252,9 @@ watch(
   { immediate: true },
 );
 
-const changeCue = (cue: EditorCue) => {
-  cues.value = cues.value.map((c) => (c.key === cue.key ? cue : c));
+const changeCues = (changed: EditorCue[]) => {
+  const byKey = new Map(changed.map((c) => [c.key, c]));
+  cues.value = cues.value.map((c) => byKey.get(c.key) ?? c);
 };
 
 const addCue = (lightsGroupId: number, kind: LaneKind, position: number) => {
@@ -246,19 +272,64 @@ const addCue = (lightsGroupId: number, kind: LaneKind, position: number) => {
     ...(kind === 'strobe' && { effect: { type: ColorEffectsStrobe.STROBE, props: {} } }),
   };
   cues.value = [...cues.value, cue];
-  selectedKey.value = cue.key;
+  selectedKeys.value = new Set([cue.key]);
 };
 
 const deleteSelected = () => {
-  cues.value = cues.value.filter((c) => c.key !== selectedKey.value);
-  selectedKey.value = undefined;
+  cues.value = cues.value.filter((c) => !selectedKeys.value.has(c.key));
+  selectedKeys.value = new Set();
+};
+
+const copySelected = () => {
+  copiedCues.value = selectedCues.value;
+};
+
+const addCopies = (originals: EditorCue[]): boolean => {
+  const copies = originals.map((c) => ({ ...c, key: nextKey++ }));
+  const other = cues.value.find((cue) => copies.some((c) => isOverlapping(cue, c)));
+  const isAfterEnd = copies.some((c) => c.timestamp + c.duration > sequence.value!.durationMs);
+  if (other || isAfterEnd) {
+    toastError({
+      title: 'Not enough space',
+      body: other
+        ? `There is another cue from ${formatExactTrackTime(other.timestamp)} to ${formatExactTrackTime(other.timestamp + other.duration)}.`
+        : 'The copy would end after the song.',
+    });
+    return false;
+  }
+  cues.value = [...cues.value, ...copies];
+  groupIds.value = _.union(
+    groupIds.value,
+    copies.map((c) => c.lightsGroupId),
+  );
+  selectedKeys.value = new Set(copies.map((c) => c.key));
+  return true;
+};
+
+const paste = () => {
+  if (copiedCues.value.length === 0) return;
+  const start = Math.min(...copiedCues.value.map((c) => c.timestamp));
+  const end = Math.max(...copiedCues.value.map((c) => c.timestamp + c.duration));
+  const delta = playhead.value - start;
+  if (addCopies(copiedCues.value.map((c) => ({ ...c, timestamp: c.timestamp + delta })))) {
+    playhead.value = end + delta;
+  }
+};
+
+const copyToGroup = (lightsGroupId: number) => {
+  const hasMovingHeads = subscriberStore.movingHeadLightsGroups.some((g) => g.id === lightsGroupId);
+  const originals = selectedCues.value.filter((c) => hasMovingHeads || c.kind !== 'movement');
+  if (originals.length === 0) {
+    toastError({ title: 'Nothing copied', body: 'This lights group has no moving heads.' });
+    return;
+  }
+  addCopies(originals.map((c) => ({ ...c, lightsGroupId })));
 };
 
 const confirm = useConfirm();
 
 const removeGroup = (id: number, name: string) => {
   const remove = () => {
-    if (selectedCue.value?.lightsGroupId === id) selectedKey.value = undefined;
     cues.value = cues.value.filter((c) => c.lightsGroupId !== id);
     groupIds.value = groupIds.value.filter((g) => g !== id);
   };
@@ -332,13 +403,21 @@ const onBeforeUnload = (e: BeforeUnloadEvent) => {
 const onKeyDown = (e: KeyboardEvent) => {
   if (!isPrivileged.value || document.querySelector('.p-dialog')) return;
 
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+  const key = e.key.toLowerCase();
+  const hasCtrl = e.ctrlKey || e.metaKey;
+  if (hasCtrl && key === 's') {
     e.preventDefault();
     void save();
   }
-  if (e.key === 'Delete' && !(e.target as HTMLElement).closest('input, [role="combobox"]')) {
-    deleteSelected();
+
+  const target = e.target as HTMLElement;
+  if (target.closest('input:not([type="checkbox"])')) return;
+  if (!target.closest('[role="combobox"]')) {
+    if (key === 'delete') deleteSelected();
+    if (key === 'escape') selectedKeys.value = new Set();
   }
+  if (hasCtrl && key === 'c' && selectedCues.value.length > 0) copySelected();
+  if (hasCtrl && key === 'v') paste();
 };
 
 onMounted(() => {

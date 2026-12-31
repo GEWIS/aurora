@@ -24,7 +24,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { formatExactTrackTime, parseTrackTime } from '@/utils/formatterUtils';
-import { type EditorCue, isSameLane } from '@/utils/sequenceUtils';
+import { type EditorCue, isOverlapping } from '@/utils/sequenceUtils';
 import { toastError } from '@/utils/toastHandler';
 
 const props = defineProps<{
@@ -53,13 +53,8 @@ const getTimesError = (timestamp?: number, duration?: number): string => {
   if (end > props.songLength) {
     return `The cue would end after the song, which is ${formatExactTrackTime(props.songLength)} long.`;
   }
-  const other = props.cues.find(
-    (c) =>
-      c.key !== props.cue.key &&
-      isSameLane(c, props.cue) &&
-      c.timestamp < end &&
-      timestamp < c.timestamp + c.duration,
-  );
+  const changed = { ...props.cue, timestamp, duration };
+  const other = props.cues.find((c) => c.key !== changed.key && isOverlapping(c, changed));
   return other
     ? `There is another cue from ${formatExactTrackTime(other.timestamp)} to ${formatExactTrackTime(other.timestamp + other.duration)}.`
     : '';

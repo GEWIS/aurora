@@ -309,8 +309,8 @@ importers:
         specifier: 16.5.4
         version: 16.5.4
       globals:
-        specifier: 17.15.0
-        version: 17.15.0
+        specifier: 17.15.1
+        version: 17.15.1
       inversify:
         specifier: 7.11.0
         version: 7.11.0(reflect-metadata@0.2.2)
@@ -330,8 +330,8 @@ importers:
         specifier: 3.27.0
         version: 3.27.0(@types/node@22.20.8)
       node-cron:
-        specifier: 4.6.0
-        version: 4.6.0
+        specifier: 4.6.2
+        version: 4.6.2
       passport:
         specifier: 0.7.0
         version: 0.7.0
@@ -415,8 +415,8 @@ importers:
         specifier: 22.20.8
         version: 22.20.8
       '@types/node-cron':
-        specifier: 3.0.11
-        version: 3.0.11
+        specifier: 4.6.0
+        version: 4.6.0
       '@types/passport':
         specifier: 1.0.17
         version: 1.0.17
@@ -2485,8 +2485,9 @@ packages:
   '@types/multer@2.3.0':
     resolution: {integrity: sha512-i7STIm9V4K2MPH4ZYMtrZAwNxs3kglk2LgleaTuB9pUXgADBcQYQuYMd7+6xgTIxfoggIkFA/DkkvycdZpIARA==}
 
-  '@types/node-cron@3.0.11':
-    resolution: {integrity: sha512-0ikrnug3/IyneSHqCBeslAhlK2aBfYek1fGo4bP4QnZPmiqSGRK+Oy7ZMisLWkesffJvQ1cqAcBnJC+8+nxIAg==}
+  '@types/node-cron@4.6.0':
+    resolution: {integrity: sha512-W+qhXKkYVo4sZhZ/cDDP/pkgQFNGyQ805+kTYOCz9BOoMiZphFr31gpWur6LY2BdgN9n0gDINbMyo3b102tj+A==}
+    deprecated: This is a stub types definition. node-cron provides its own type definitions, so you do not need this installed.
 
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
@@ -4101,8 +4102,8 @@ packages:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
     engines: {node: '>=18'}
 
-  globals@17.15.0:
-    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
+  globals@17.15.1:
+    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
     engines: {node: '>=18'}
 
   globalthis@1.0.4:
@@ -4795,8 +4796,8 @@ packages:
     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
     engines: {node: ^18 || ^20 || >= 21}
 
-  node-cron@4.6.0:
-    resolution: {integrity: sha512-Si/bzYiKRHOB8/a99T2+SDGN582ONDMSTlJr5oCkT6GtnqPjZ2s10eoQRYkW9ZHwjVxONL+W8Fb+qR0AHMQsdg==}
+  node-cron@4.6.2:
+    resolution: {integrity: sha512-PWXJcZTIhLWupuQshh7rquSVzgMzadr5TJ/wzFL1AjX9xwrD3GuxjULoISReh36ie++LCkQg7EtTJBAdpwoNrg==}
     engines: {node: '>=20'}
 
   node-exports-info@1.6.2:
@@ -8086,7 +8087,9 @@ snapshots:
     dependencies:
       '@types/express': 5.0.6
 
-  '@types/node-cron@3.0.11': {}
+  '@types/node-cron@4.6.0':
+    dependencies:
+      node-cron: 4.6.2
 
   '@types/node@22.20.7':
     dependencies:
@@ -10475,7 +10478,7 @@ snapshots:
 
   globals@14.0.0: {}
 
-  globals@17.15.0: {}
+  globals@17.15.1: {}
 
   globalthis@1.0.4:
     dependencies:
@@ -11125,7 +11128,7 @@ snapshots:
 
   node-addon-api@8.9.2: {}
 
-  node-cron@4.6.0: {}
+  node-cron@4.6.2: {}
 
   node-exports-info@1.6.2:
     dependencies:

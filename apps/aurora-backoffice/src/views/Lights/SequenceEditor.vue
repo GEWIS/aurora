@@ -71,6 +71,7 @@
         :selected-key="selectedKey"
         :song-length="sequence.durationMs"
         @add="addCue"
+        @change="changeCue"
         @remove-group="removeGroup"
         @select="(key) => (selectedKey = key)"
       />
@@ -101,10 +102,11 @@
           :song-length="sequence.durationMs"
           @delete="deleteSelected()"
           @input-valid="(v) => (panelValid = v)"
-          @update:cue="(cue) => (cues = cues.map((c) => (c.key === cue.key ? cue : c)))"
+          @update:cue="changeCue"
         />
         <span v-else class="text-sm text-muted-color">
-          Click a cue to change it, or an empty spot in the timeline to add one.
+          Click a cue to change it, or an empty spot in the timeline to add one. Drag a cue to move
+          it, or its right edge to change the length. Hold Alt for exact times.
         </span>
       </div>
       <SequenceDialog
@@ -131,10 +133,16 @@ import SequenceTimeline from '@/components/lights/sequences/SequenceTimeline.vue
 import AppContainer from '@/layout/AppContainer.vue';
 import { isMovementEffect } from '@/utils/effectUtils';
 import { formatTrackTime } from '@/utils/formatterUtils';
-import { type EditorCue, isCueComplete, isSameLane, type LaneKind } from '@/utils/sequenceUtils';
+import {
+  type EditorCue,
+  getFreeSpace,
+  isCueComplete,
+  isSameLane,
+  type LaneKind,
+  TIME_STEP,
+} from '@/utils/sequenceUtils';
 
 const NEW_CUE_DURATION = 4000;
-const NEW_CUE_STEP = 500;
 
 const props = defineProps<{
   id: string;
@@ -219,20 +227,15 @@ watch(
   { immediate: true },
 );
 
+const changeCue = (cue: EditorCue) => {
+  cues.value = cues.value.map((c) => (c.key === cue.key ? cue : c));
+};
+
 const addCue = (lightsGroupId: number, kind: LaneKind, position: number) => {
   const others = cues.value.filter((c) => isSameLane(c, { lightsGroupId, kind }));
-  const start = Math.max(
-    0,
-    ...others.filter((c) => c.timestamp <= position).map((c) => c.timestamp + c.duration),
-  );
-  if (start > position) return;
-
-  const end = Math.min(
-    sequence.value!.durationMs,
-    ...others.filter((c) => c.timestamp > position).map((c) => c.timestamp),
-  );
-  const timestamp = Math.max(start, Math.floor(position / NEW_CUE_STEP) * NEW_CUE_STEP);
-  if (timestamp >= end) return;
+  const { start, end } = getFreeSpace(others, position, sequence.value!.durationMs);
+  const timestamp = Math.max(start, Math.floor(position / TIME_STEP) * TIME_STEP);
+  if (start > position || timestamp >= end) return;
 
   const cue: EditorCue = {
     key: nextKey++,

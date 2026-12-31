@@ -1,7 +1,7 @@
 <template>
   <div
     :aria-label="`${label}, ${times}`"
-    class="absolute inset-y-0.5 rounded border overflow-clip flex items-center text-xs font-medium"
+    class="absolute inset-y-0.5 rounded border overflow-clip [overflow-clip-margin:1px] flex items-center text-xs font-medium"
     :class="[
       isCueComplete(cue) ? 'border-surface' : 'border-dashed border-red-500',
       { 'z-1 outline-2 outline-primary': selected },
@@ -44,6 +44,12 @@
       </span>
       <span class="truncate">{{ label }}</span>
     </span>
+    <!-- Also over the border, otherwise the last pixel would move the cue -->
+    <span
+      v-if="editable"
+      class="absolute inset-y-0 -right-px w-[min(8px,25%)] cursor-ew-resize"
+      data-resize
+    />
   </div>
 </template>
 
@@ -61,6 +67,7 @@ const MIN_STICKY_DURATION = 5000;
 const props = defineProps<{
   cue: EditorCue;
   selected: boolean;
+  editable: boolean;
 }>();
 
 const colorStore = useColorStore();

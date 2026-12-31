@@ -8,7 +8,7 @@
         icon="pi pi-search-minus"
         severity="secondary"
         size="small"
-        title="Zoom out"
+        title="Zoom out (Ctrl + scroll)"
         @click="zoom(0.5)"
       />
       <Button
@@ -17,7 +17,7 @@
         icon="pi pi-search-plus"
         severity="secondary"
         size="small"
-        title="Zoom in"
+        title="Zoom in (Ctrl + scroll)"
         @click="zoom(2)"
       />
     </div>
@@ -64,6 +64,7 @@
           '--ms-width': `${pixelsPerSecond / 1000}px`,
           '--mark-width': `${markInterval * pixelsPerSecond}px`,
         }"
+        @wheel="onWheel"
       >
         <div class="w-max">
           <div class="relative h-8 border-b border-surface" :style="{ width: `${width}px` }">
@@ -85,23 +86,28 @@
               v-for="lane in group.lanes"
               :key="lane.kind"
               :aria-label="`${group.name}, ${lane.label}`"
-              class="lane relative bg-emphasis"
+              class="lane relative bg-emphasis select-none"
               :class="[lane.height, { 'cursor-copy': editable }]"
               role="group"
               :style="{ width: `${width}px` }"
               @click="(e) => onLaneClick(e, group.id, lane.kind)"
+              @focusin="selectCue"
+              @lostpointercapture="drag = undefined"
+              @pointerdown="onPointerDown"
+              @pointermove="onPointerMove"
             >
+              <!-- Listeners on every cue instead of the lane make dragging slow with many cues -->
               <SequenceCueBlock
                 v-for="cue in lane.cues"
                 :key="cue.key"
                 :aria-pressed="editable ? cue.key === selectedKey : undefined"
-                :class="{ 'cursor-pointer': editable }"
+                :class="{ 'cursor-grab active:cursor-grabbing': editable }"
                 :cue="cue"
+                :data-key="cue.key"
+                :editable="editable"
                 :role="editable ? 'button' : undefined"
                 :selected="cue.key === selectedKey"
                 :tabindex="editable ? 0 : undefined"
-                @click.stop="selectCue(cue)"
-                @focus="selectCue(cue)"
               />
             </div>
           </div>
@@ -116,10 +122,11 @@ import { computed, nextTick, ref } from 'vue';
 import SequenceCueBlock from '@/components/lights/sequences/SequenceCueBlock.vue';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import { formatTrackTime } from '@/utils/formatterUtils';
-import type { EditorCue, LaneKind } from '@/utils/sequenceUtils';
+import { type DragMode, dragCue, type EditorCue, type LaneKind } from '@/utils/sequenceUtils';
 
 const MIN_ZOOM = 2.5;
 const MAX_ZOOM = 160;
+const MIN_DRAG_DISTANCE = 4;
 const MIN_MARK_WIDTH = 60;
 const MARK_INTERVALS = [1, 5, 10, 30, 60];
 
@@ -133,6 +140,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [key: number];
+  change: [cue: EditorCue];
   add: [lightsGroupId: number, kind: LaneKind, position: number];
   removeGroup: [lightsGroupId: number, name: string];
 }>();
@@ -153,22 +161,82 @@ const marks = computed(() =>
   ),
 );
 
-const zoom = async (factor: number) => {
-  const { scrollLeft, clientWidth } = scroller.value!;
-  const center = clientWidth / 2;
-  pixelsPerSecond.value *= factor;
+const zoom = async (factor: number, center = scroller.value!.clientWidth / 2) => {
+  const { scrollLeft } = scroller.value!;
+  const old = pixelsPerSecond.value;
+  pixelsPerSecond.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, old * factor));
   await nextTick();
-  scroller.value!.scrollLeft = (scrollLeft + center) * factor - center;
+  scroller.value!.scrollLeft = (scrollLeft + center) * (pixelsPerSecond.value / old) - center;
 };
 
-const selectCue = (cue: EditorCue) => {
-  if (props.editable) emit('select', cue.key);
+const onWheel = (e: WheelEvent) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  void zoom(2 ** (-e.deltaY / 200), e.clientX - scroller.value!.getBoundingClientRect().left);
+};
+
+const getBlock = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-key]');
+
+const getPosition = (e: MouseEvent) => {
+  const { left } = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  return ((e.clientX - left) / pixelsPerSecond.value) * 1000;
+};
+
+const selectCue = (e: Event) => {
+  const block = getBlock(e);
+  if (props.editable && block) emit('select', Number(block.dataset.key));
 };
 
 const onLaneClick = (e: MouseEvent, lightsGroupId: number, kind: LaneKind) => {
-  if (!props.editable) return;
-  const { left } = (e.currentTarget as HTMLElement).getBoundingClientRect();
-  emit('add', lightsGroupId, kind, ((e.clientX - left) / pixelsPerSecond.value) * 1000);
+  if (getBlock(e)) selectCue(e);
+  else if (props.editable) emit('add', lightsGroupId, kind, getPosition(e));
+};
+
+interface Drag {
+  key: number;
+  mode: DragMode;
+  startX: number;
+  startPosition: number;
+  /** How everything was when the drag started, once the mouse has moved far enough */
+  original?: { cue: EditorCue; cues: EditorCue[] };
+}
+
+let drag: Drag | undefined;
+
+const onPointerDown = (e: PointerEvent) => {
+  const block = getBlock(e);
+  if (!props.editable || !block || e.button !== 0 || e.pointerType === 'touch') return;
+
+  const edge = (e.target as Element).closest('[data-resize]');
+  (edge ?? block).setPointerCapture(e.pointerId);
+  drag = {
+    key: Number(block.dataset.key),
+    mode: edge ? 'resize' : 'move',
+    startX: e.clientX,
+    startPosition: getPosition(e),
+  };
+};
+
+const onPointerMove = (e: PointerEvent) => {
+  if (!drag) return;
+  const current = props.cues.find((c) => c.key === drag!.key);
+  if (!current) {
+    drag = undefined;
+    return;
+  }
+  if (!drag.original) {
+    if (Math.abs(e.clientX - drag.startX) < MIN_DRAG_DISTANCE) return;
+    // Not in onPointerDown, because a time that was just typed is only passed on after that
+    drag.original = { cue: current, cues: props.cues };
+  }
+
+  const { cue, cues } = drag.original;
+  const edge = drag.mode === 'resize' ? cue.timestamp + cue.duration : cue.timestamp;
+  const position = edge + getPosition(e) - drag.startPosition;
+  const changed = dragCue(cues, cue, drag.mode, position, props.songLength, e.altKey);
+  if (changed.timestamp !== current.timestamp || changed.duration !== current.duration) {
+    emit('change', changed);
+  }
 };
 
 const LANES: { kind: LaneKind; label: string; height: string }[] = [

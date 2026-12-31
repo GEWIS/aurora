@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 import _ from 'lodash';
 import {
   ColorEffectsStaticColor,
@@ -71,7 +71,7 @@ import SequenceCueTimes from '@/components/lights/sequences/SequenceCueTimes.vue
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import { getEffectLabel, type LightsEffect } from '@/utils/effectUtils';
 import { formatExactTrackTime } from '@/utils/formatterUtils';
-import type { EditorCue } from '@/utils/sequenceUtils';
+import { type EditorCue, setCueTimes } from '@/utils/sequenceUtils';
 
 type Fade = 'none' | 'in' | 'out';
 
@@ -107,31 +107,26 @@ const strobeDuration = computed(() =>
 );
 
 /** Kept when another effect is picked, so that the fade returns together with the color */
-const fadeTimes = ref<{ brightenTimeMs?: number; dimTimeMs?: number }>({});
+const lastStaticColor = shallowRef<EditorCue>();
 watch(
-  () => props.cue.effect,
-  (effect) => {
-    if (effect?.type === ColorEffectsStaticColor.STATIC_COLOR) {
-      fadeTimes.value = _.pick(effect.props, ['brightenTimeMs', 'dimTimeMs']);
-    }
+  () => props.cue,
+  (cue) => {
+    if (cue.effect?.type === ColorEffectsStaticColor.STATIC_COLOR) lastStaticColor.value = cue;
   },
   { immediate: true, flush: 'sync' },
 );
 
-const resizeEffect = (duration: number): LightsEffect | undefined => {
-  const { effect, duration: oldDuration } = props.cue;
-  if (duration === oldDuration) return effect;
-
-  fadeTimes.value = _.mapValues(fadeTimes.value, (t) => (t === oldDuration ? duration : t));
-  if (effect?.type === ColorEffectsStrobe.STROBE) return { ...effect, props: {} };
-  if (effect?.type === ColorEffectsStaticColor.STATIC_COLOR) {
-    return { ...effect, props: { ...effect.props, ...fadeTimes.value } };
-  }
-  return effect;
-};
+const fadeTimes = computed<{ brightenTimeMs?: number; dimTimeMs?: number }>(() => {
+  const { timestamp, duration } = props.cue;
+  const effect =
+    lastStaticColor.value && setCueTimes(lastStaticColor.value, timestamp, duration).effect;
+  return effect?.type === ColorEffectsStaticColor.STATIC_COLOR
+    ? _.pick(effect.props, ['brightenTimeMs', 'dimTimeMs'])
+    : {};
+});
 
 const changeTimes = (timestamp: number, duration: number) => {
-  emit('update:cue', { ...props.cue, timestamp, duration, effect: resizeEffect(duration) });
+  emit('update:cue', setCueTimes(props.cue, timestamp, duration));
 };
 
 const fadeOptions: { label: string; value: Fade }[] = [

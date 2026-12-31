@@ -1,5 +1,7 @@
 import { Controller, Patch } from '@tsoa/runtime';
-import { Body, Delete, Get, Post, Route, Tags } from 'tsoa';
+import { Body, Delete, Get, Post, Request, Route, Tags } from 'tsoa';
+import { Request as ExpressRequest } from 'express';
+import logger from '../../../logger';
 import Security from '../endpoint-security';
 import { SecurityNames } from '../../../helpers/security';
 import { securityGroups } from '../../../helpers/security-groups';
@@ -57,11 +59,16 @@ export class IntegrationUserController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.integrationUsers.privileged)
   @Post('')
   public async createIntegrationUser(
+    @Request() req: ExpressRequest,
     @Body() body: IntegrationUserCreateRequest,
   ): Promise<IntegrationUserResponse> {
     const service = new IntegrationUserService();
     service.validateEndpoints(body.endpoints);
     const user = await service.createIntegrationUser(body);
+    logger.audit(
+      req.user,
+      `Created integration user id ${user.id} with name "${user.name}" and endpoints: ${body.endpoints.join(', ')}`,
+    );
     return service.asResponse(user);
   }
 
@@ -69,6 +76,7 @@ export class IntegrationUserController extends Controller {
   @Patch('{id}')
   public async updateIntegrationUser(
     id: number,
+    @Request() req: ExpressRequest,
     @Body() body: IntegrationUserUpdateRequest,
   ): Promise<IntegrationUserResponse> {
     const service = new IntegrationUserService();
@@ -76,14 +84,19 @@ export class IntegrationUserController extends Controller {
       service.validateEndpoints(body.endpoints);
     }
     const user = await service.updateIntegrationUser(id, body);
+    logger.audit(
+      req.user,
+      `Updated integration user id ${user.id} with name "${user.name}" and endpoints: ${body.endpoints?.join(', ') || 'none'}`,
+    );
     return service.asResponse(user);
   }
 
   @Security(SecurityNames.LOCAL, securityGroups.integrationUsers.privileged)
   @Delete('{id}')
-  public async deleteIntegrationUser(id: number): Promise<void> {
+  public async deleteIntegrationUser(id: number, @Request() req: ExpressRequest): Promise<void> {
     const service = new IntegrationUserService();
     await service.getSingleIntegrationUser(id);
     await service.deleteIntegrationUser(id);
+    logger.audit(req.user, `Deleted integration user id ${id}`);
   }
 }

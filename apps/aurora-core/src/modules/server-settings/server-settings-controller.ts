@@ -1,6 +1,8 @@
 import { Controller, FormField, TsoaResponse, UploadedFile } from '@tsoa/runtime';
 import { injectable } from 'inversify';
-import { Body, Delete, Get, Post, Res, Route, Security, Tags } from 'tsoa';
+import { Body, Delete, Get, Post, Request, Res, Route, Security, Tags } from 'tsoa';
+import { Request as ExpressRequest } from 'express';
+import logger from '../../logger';
 import { SecurityGroup, SecurityNames } from '../../helpers/security';
 import ServerSettingsStore from './server-settings-store';
 import { ISettings } from './server-setting';
@@ -48,6 +50,7 @@ export class ServerSettingsController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.serverSettings.privileged)
   @Post('')
   public async setSetting(
+    @Request() req: ExpressRequest,
     @Body() request: SetServerSettingRequest,
     @Res() validationErrorResponse: TsoaResponse<400, string>,
   ): Promise<ServerSettingResponse> {
@@ -68,6 +71,7 @@ export class ServerSettingsController extends Controller {
 
     await this.serverSettingsStore.setSetting(key, request.value);
     const newValue = this.serverSettingsStore.getSetting(key);
+    logger.audit(req.user, `Updated server setting key "${key}" with value "${newValue}"`);
     return { key, value: newValue };
   }
 
@@ -77,6 +81,7 @@ export class ServerSettingsController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.serverSettings.privileged)
   @Post('file')
   public async setSettingFile(
+    @Request() req: ExpressRequest,
     @UploadedFile() file: Express.Multer.File,
     @FormField() key: keyof ISettings,
   ): Promise<ServerSettingResponse> {
@@ -91,6 +96,7 @@ export class ServerSettingsController extends Controller {
     const value = await storage.saveFile(file.originalname, file.buffer);
     await this.serverSettingsStore.setSetting(key, value);
 
+    logger.audit(req.user, `Updated server setting key "${key}" with file "${file.originalname}"`);
     return { key, value };
   }
 
@@ -102,6 +108,7 @@ export class ServerSettingsController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.serverSettings.privileged)
   @Delete('file')
   public async clearSettingsFile(
+    @Request() req: ExpressRequest,
     @Body() request: { key: string },
     @Res() notFoundErrorResponse: TsoaResponse<404, string>,
   ): Promise<ServerSettingResponse> {
@@ -119,6 +126,7 @@ export class ServerSettingsController extends Controller {
 
     await this.serverSettingsStore.setSetting(key, '');
 
+    logger.audit(req.user, `Cleared server setting key "${key}"`);
     return { key, value: '' };
   }
 

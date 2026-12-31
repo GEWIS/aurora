@@ -1,7 +1,9 @@
 import { Controller } from '@tsoa/runtime';
 import { injectable } from 'inversify';
-import { Body, Delete, Get, Post, Put, Route, Security, Tags } from 'tsoa';
+import { Body, Delete, Get, Post, Put, Request, Route, Security, Tags } from 'tsoa';
 import EventSpec from './event-spec';
+import { Request as ExpressRequest } from 'express';
+import logger from '../../logger';
 import { SecurityNames } from '../../helpers/security';
 import { securityGroups } from '../../helpers/security-groups';
 import TimedEventsService, {
@@ -55,9 +57,14 @@ export class TimedEventsController extends Controller {
   @Security(SecurityNames.LOCAL, securityGroups.timedEvents.privileged)
   @Post('')
   public async createTimedEvent(
+    @Request() req: ExpressRequest,
     @Body() timedEventRequest: CreateTimedEventRequest,
   ): Promise<TimedEventResponse> {
     const timedEvent = await this.service.createEvent(timedEventRequest);
+    logger.audit(
+      req.user,
+      `Created timed event id ${timedEvent.id} with cron expression ${timedEvent.cronExpression}`,
+    );
     return this.toTimedEventResponse(timedEvent);
   }
 
@@ -65,15 +72,21 @@ export class TimedEventsController extends Controller {
   @Put('{id}')
   public async updateTimedEvent(
     id: number,
+    @Request() req: ExpressRequest,
     @Body() timedEventRequest: UpdateTimedEventRequest,
   ): Promise<TimedEventResponse> {
     const timedEvent = await this.service.updateEvent(id, timedEventRequest);
+    logger.audit(
+      req.user,
+      `Updated timed event id ${timedEvent.id} with cron expression ${timedEvent.cronExpression}`,
+    );
     return this.toTimedEventResponse(timedEvent);
   }
 
   @Security(SecurityNames.LOCAL, securityGroups.timedEvents.privileged)
   @Delete('{id}')
-  public async deleteTimedEvent(id: number): Promise<void> {
+  public async deleteTimedEvent(id: number, @Request() req: ExpressRequest): Promise<void> {
     await this.service.deleteEvent(id);
+    logger.audit(req.user, `Deleted timed event id ${id}`);
   }
 }

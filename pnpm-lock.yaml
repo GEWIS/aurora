@@ -273,8 +273,8 @@ importers:
         specifier: 7.0.0-rc.0
         version: 7.0.0-rc.0(@hapi/boom@10.0.1)(@hapi/hapi@21.4.11)(@types/express@5.0.6)(@types/koa@2.15.2)(express@5.3.0(supports-color@5.5.0))
       async-lock:
-        specifier: 1.5.0
-        version: 1.5.0
+        specifier: 1.6.0
+        version: 1.6.0
       axios:
         specifier: 1.21.1
         version: 1.21.1
@@ -3081,8 +3081,8 @@ packages:
     resolution: {integrity: sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==}
     engines: {node: '>= 0.4'}
 
-  async-lock@1.5.0:
-    resolution: {integrity: sha512-JgULma1mWaHlyJ67lvicyel5Cq+k55bXafE0gyvJBdHkH0vdE/IGGDF1glNyRInisNS6pZL2oho96S6Hw68kfQ==}
+  async-lock@1.6.0:
+    resolution: {integrity: sha512-vaPbxYmIr1bWDntkx8Zxc3PZl86+lfwtkHCZmRL5S6Lmcfu7JIqIKcOynDhhWYkshnUgVqkNc9a57qOIhGdrEQ==}
 
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
@@ -8937,7 +8937,7 @@ snapshots:
 
   async-function@1.0.0: {}
 
-  async-lock@1.5.0: {}
+  async-lock@1.6.0: {}
 
   asynckit@0.4.0: {}
 

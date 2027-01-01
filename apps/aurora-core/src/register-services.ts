@@ -4,6 +4,9 @@ import type { ServiceIdentifier } from 'inversify';
 
 import { container } from './ioc';
 
+import EffectSequenceHandler from './modules/handlers/lights/effect-sequence-handler';
+import LightsGroupBorrower from './modules/handlers/lights/lights-group-borrower';
+import { LightsGroup } from './modules/lights/entities';
 import HandlerManager from './modules/root/handler-manager';
 import ModeManager from './modules/modes/mode-manager';
 import OrderManager from './modules/orders/order-manager';
@@ -33,6 +36,7 @@ export function registerServices(): void {
     [ServerSettingsStore, ServerSettingsStore.getInstance()],
     [ScreenFilterManager, ScreenFilterManager.getInstance()],
     [BorrelModeManager, BorrelModeManager.getInstance()],
+    [LightsGroupBorrower, LightsGroupBorrower.getInstance()],
   ];
 
   services.forEach(([service, instance]) => {
@@ -42,5 +46,17 @@ export function registerServices(): void {
       container.bind(service).toConstantValue(instance);
     }
   });
+}
+
+/**
+ * Modes remember the handlers of their lights, so give borrowed lights back before a mode starts.
+ */
+export function stopPreviewBeforeModes(): void {
+  ModeManager.getInstance().onBeforeEnable(() =>
+    HandlerManager.getInstance()
+      .getHandlers(LightsGroup)
+      .find((h) => h instanceof EffectSequenceHandler)
+      ?.stopPreview(),
+  );
 }
 /* v8 ignore stop */

@@ -40,6 +40,11 @@
                   {{ sequence.title }}
                 </span>
                 <Tag v-if="!sequence.enabled" severity="secondary" value="Draft" />
+                <Tag
+                  v-if="getPlayingLabel(sequence)"
+                  severity="success"
+                  :value="getPlayingLabel(sequence)"
+                />
               </span>
               <span class="text-sm text-muted-color">
                 {{ sequence.artist }}
@@ -77,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { BaseSequenceResponse } from '@gewis/aurora-api-client';
 import { useSequenceControllerStore } from '@/stores/sequence-controller.store';
@@ -89,6 +94,14 @@ import { formatTrackTime } from '@/utils/formatterUtils';
 
 const store = useSequenceControllerStore();
 void store.initPage();
+onUnmounted(store.listenToPlayback());
+
+const getPlayingLabel = ({ trackUri, enabled }: BaseSequenceResponse) => {
+  const { playback } = store;
+  if (!playback?.playing || playback.trackUri !== trackUri) return undefined;
+  if (playback.preview) return 'Preview';
+  return enabled ? 'Playing now' : undefined;
+};
 
 const authStore = useAuthStore();
 const isPrivileged = computed(() => authStore.isInSecurityGroup('sequences', 'privileged'));

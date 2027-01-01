@@ -57,6 +57,33 @@ export interface CreateSequenceParams {
 
 export type UpdateSequenceParams = CreateSequenceParams;
 
+export interface UpdatePreviewParams {
+  /**
+   * @isInt
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  durationMs: number;
+  /**
+   * @maxItems 5000
+   */
+  cues: SequenceCueParams[];
+}
+
+export interface StartPreviewParams extends UpdatePreviewParams {
+  /**
+   * @pattern ^spotify:track:[A-Za-z0-9]+$
+   * @maxLength 255
+   */
+  trackUri: string;
+  /**
+   * Where to start (in ms). Ignored if the song is playing, because the preview then follows it
+   * @isInt
+   * @minimum 0
+   */
+  positionMs: number;
+}
+
 export interface BaseSequenceResponse {
   id: number;
   trackUri: string;
@@ -99,17 +126,28 @@ export default class SequencesService {
   }
 
   public async validateSequence(params: CreateSequenceParams, id?: number): Promise<string | null> {
-    const { trackUri, durationMs, cues } = params;
-
     const existing = await this.repository.findOneBy({
-      trackUri,
+      trackUri: params.trackUri,
       ...(id !== undefined && { id: Not(id) }),
     });
     if (existing) return 'This song already has a sequence.';
 
-    const groups = await getDataSource()
+    return this.validateCues(params, await this.getLightsGroups(params.cues));
+  }
+
+  /**
+   * Get the lights groups that are used by the given cues
+   */
+  public async getLightsGroups(cues: SequenceCueParams[]): Promise<LightsGroup[]> {
+    return getDataSource()
       .getRepository(LightsGroup)
       .findBy({ id: In([...new Set(cues.map((c) => c.lightsGroupId))]) });
+  }
+
+  public validateCues(
+    { durationMs, cues }: UpdatePreviewParams,
+    groups: LightsGroup[],
+  ): string | null {
     const groupsById = new Map(groups.map((g) => [g.id, g]));
 
     const lastCues = new Map<string, SequenceCueParams>();
@@ -183,20 +221,32 @@ export default class SequencesService {
     await this.repository.delete(id);
   }
 
+  /**
+   * Get cues as they would be in the database, without saving them
+   */
+  public createCues(cues: SequenceCueParams[]): LightsSequenceCue[] {
+    return getDataSource()
+      .getRepository(LightsSequenceCue)
+      .create(cues.map((c) => SequencesService.toCue(c)));
+  }
+
+  private static toCue(params: SequenceCueParams) {
+    return {
+      groupId: params.lightsGroupId,
+      timestamp: params.timestamp,
+      duration: params.duration,
+      effectName: params.effect.type,
+      effectProps: JSON.stringify(params.effect.props),
+    };
+  }
+
   private static async saveCues(
     manager: EntityManager,
     sequenceId: number,
     cues: SequenceCueParams[],
   ): Promise<void> {
-    await manager.getRepository(LightsSequenceCue).save(
-      cues.map((c) => ({
-        sequenceId,
-        groupId: c.lightsGroupId,
-        timestamp: c.timestamp,
-        duration: c.duration,
-        effectName: c.effect.type,
-        effectProps: JSON.stringify(c.effect.props),
-      })),
-    );
+    await manager
+      .getRepository(LightsSequenceCue)
+      .save(cues.map((c) => ({ sequenceId, ...SequencesService.toCue(c) })));
   }
 }

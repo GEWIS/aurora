@@ -64,11 +64,12 @@
         <template v-if="isPrivileged">Add a lights group to start.</template>
       </span>
       <SequenceTimeline
-        v-if="groupIds.length > 0"
+        v-if="groupIds.length > 0 || store.playback?.preview"
         :cues="cues"
         :editable="isPrivileged"
         :group-ids="groupIds"
         :playhead="Math.min(playhead, sequence.durationMs)"
+        :playing="store.playback?.trackUri === sequence.trackUri"
         :selected-keys="selectedKeys"
         :song-length="sequence.durationMs"
         @add="addCue"
@@ -76,7 +77,16 @@
         @remove-group="removeGroup"
         @seek="(position) => (playhead = position)"
         @select="(keys) => (selectedKeys = keys)"
-      />
+      >
+        <SequencePreviewBar
+          :can-start="previewCues.length > 0"
+          :editable="isPrivileged"
+          :loading="previewLoading"
+          :track-uri="sequence.trackUri"
+          @start="startPreview"
+          @stop="stopPreview(store.playback!.preview!.id)"
+        />
+      </SequenceTimeline>
       <Select
         v-if="isPrivileged && availableGroups.length > 0"
         aria-label="Add lights group"
@@ -123,7 +133,7 @@
       <SequenceDialog
         v-model:visible="changingSong"
         :original-sequence="sequence"
-        @saved="(s) => (sequence = s)"
+        @saved="onSongSaved"
       />
     </div>
   </AppContainer>
@@ -140,6 +150,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import SequenceCuePanel from '@/components/lights/sequences/SequenceCuePanel.vue';
 import SequenceDialog from '@/components/lights/sequences/SequenceDialog.vue';
+import SequencePreviewBar from '@/components/lights/sequences/SequencePreviewBar.vue';
 import SequenceSelectionBar from '@/components/lights/sequences/SequenceSelectionBar.vue';
 import SequenceTimeline from '@/components/lights/sequences/SequenceTimeline.vue';
 import AppContainer from '@/layout/AppContainer.vue';
@@ -153,16 +164,19 @@ import {
   isSameLane,
   type LaneKind,
   TIME_STEP,
+  toCueParams,
 } from '@/utils/sequenceUtils';
 import { toastError } from '@/utils/toastHandler';
 
 const NEW_CUE_DURATION = 4000;
+const PREVIEW_UPDATE_DELAY = 500;
 
 const props = defineProps<{
   id: string;
 }>();
 
 const store = useSequenceControllerStore();
+onUnmounted(store.listenToPlayback());
 const subscriberStore = useSubscriberStore();
 
 const authStore = useAuthStore();
@@ -348,6 +362,64 @@ const removeGroup = (id: number, name: string) => {
   });
 };
 
+/** Cues that core accepts, in the form of the API */
+const previewCues = computed(() =>
+  toCueParams(
+    cues.value.filter(
+      (c) => isCueComplete(c) && c.timestamp + c.duration <= sequence.value!.durationMs,
+    ),
+  ),
+);
+const previewLoading = ref<boolean>(false);
+/** The preview that was started on this page, if any. It stops when the page closes */
+let previewId: string | undefined;
+let unmounted = false;
+
+/** One at a time, because a slow update could overwrite a newer one */
+let lastUpdate = Promise.resolve();
+const updatePreview = _.debounce(() => {
+  lastUpdate = lastUpdate.then(async () => {
+    if (!previewId || store.playback?.preview?.id !== previewId) return;
+    await store.updatePreview(previewId, {
+      durationMs: sequence.value!.durationMs,
+      cues: previewCues.value,
+    });
+  });
+}, PREVIEW_UPDATE_DELAY);
+watch(cues, updatePreview);
+
+const stopPreview = async (id: string) => {
+  previewLoading.value = true;
+  await store.stopPreview(id);
+  previewLoading.value = false;
+};
+
+const stopOwnPreview = () => {
+  if (previewId) void store.stopPreview(previewId);
+  previewId = undefined;
+};
+watch(() => props.id, stopOwnPreview);
+
+const startPreview = async () => {
+  previewLoading.value = true;
+  const { id, trackUri, durationMs } = sequence.value!;
+  const submitted = cues.value;
+  previewId = await store.startPreview({
+    trackUri,
+    durationMs,
+    positionMs: playhead.value,
+    cues: previewCues.value,
+  });
+  previewLoading.value = false;
+  if (unmounted || sequence.value?.id !== id) stopOwnPreview();
+  else if (cues.value !== submitted) updatePreview();
+};
+
+const onSongSaved = (saved: SequenceResponse) => {
+  if (saved.trackUri !== sequence.value?.trackUri) stopOwnPreview();
+  sequence.value = saved;
+};
+
 const save = async () => {
   // Fields only pass on their value when they lose focus
   const focused = document.activeElement as HTMLElement | null;
@@ -361,12 +433,7 @@ const save = async () => {
   const submitted = cues.value;
   const result = await store.saveSequence(id, {
     ...params,
-    cues: submitted.map(({ lightsGroupId, timestamp, duration, effect }) => ({
-      lightsGroupId,
-      timestamp,
-      duration,
-      effect: effect!,
-    })),
+    cues: toCueParams(submitted),
   });
   saving.value = false;
   if (!result || sequence.value?.id !== id) return;
@@ -421,10 +488,14 @@ const onKeyDown = (e: KeyboardEvent) => {
 };
 
 onMounted(() => {
+  window.addEventListener('pagehide', stopOwnPreview);
   window.addEventListener('beforeunload', onBeforeUnload);
   window.addEventListener('keydown', onKeyDown);
 });
 onUnmounted(() => {
+  unmounted = true;
+  stopOwnPreview();
+  window.removeEventListener('pagehide', stopOwnPreview);
   window.removeEventListener('beforeunload', onBeforeUnload);
   window.removeEventListener('keydown', onKeyDown);
 });

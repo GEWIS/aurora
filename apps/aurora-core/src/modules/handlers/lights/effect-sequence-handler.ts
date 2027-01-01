@@ -1,15 +1,41 @@
+import { randomUUID } from 'crypto';
 import EffectsHandler from './effects-handler';
 import { databaseEffectToObject } from './database-effects-helper';
 import EffectSequenceTimeline, { SequenceLane, SequenceLaneKind } from './effect-sequence-timeline';
 import { getDataSource } from '../../../database';
 import logger from '../../../logger';
-import { MusicEmitter } from '../../events';
+import { BackofficeSyncEmitter, MusicEmitter } from '../../events';
 import { BeatEvent, TrackChangeEvent } from '../../events/music-emitter-events';
 import LightsEffect from '../../lights/effects/lights-effect';
 import { LightsGroup } from '../../lights/entities';
 import { LightsSequenceCue } from '../../lights/entities/sequences';
 
 const LANE_KINDS: SequenceLaneKind[] = ['color', 'movement', 'strobe'];
+
+interface Preview {
+  id: string;
+  /** The song of the preview is playing, so the preview moves and stops together with it */
+  followsSong: boolean;
+  onEnd: () => void;
+  /** Sequence that was paused when the preview started, to continue that pause afterwards */
+  paused: { trackUri: string; timeline: EffectSequenceTimeline; position: number } | null;
+}
+
+export interface SequencePreview {
+  id: string;
+  followsSong: boolean;
+  lightsGroupIds: number[];
+  /** Lights groups with cues that do not show the preview, because something else uses them */
+  skippedLightsGroupIds: number[];
+}
+
+export interface SequencePlayback {
+  /** Song that is playing, also when it has no sequence */
+  trackUri: string;
+  positionMs: number;
+  playing: boolean;
+  preview: SequencePreview | null;
+}
 
 export default class EffectSequenceHandler extends EffectsHandler {
   /** Track that is playing, also when it has no sequence */
@@ -25,11 +51,16 @@ export default class EffectSequenceHandler extends EffectsHandler {
 
   private pausedAt: number | null = null;
 
+  private preview: Preview | null = null;
+
   private activeCues: Map<SequenceLane, LightsSequenceCue> = new Map();
 
   private strobes: Map<LightsGroup, LightsEffect | null> = new Map();
 
-  constructor(musicEmitter: MusicEmitter) {
+  constructor(
+    musicEmitter: MusicEmitter,
+    private backofficeSyncEmitter: BackofficeSyncEmitter,
+  ) {
     super(musicEmitter);
     musicEmitter.on('change_track', this.changeTrack.bind(this));
     musicEmitter.on('seek_track', this.changeTrack.bind(this));
@@ -40,12 +71,50 @@ export default class EffectSequenceHandler extends EffectsHandler {
     return this.pausedAt ?? Date.now() - this.startTime;
   }
 
+  public get playback(): SequencePlayback | null {
+    if (this.trackUri && (this.preview || this.pausedAt !== null)) {
+      return {
+        trackUri: this.trackUri,
+        positionMs: this.position,
+        playing: this.pausedAt === null,
+        preview: this.getPreviewState(),
+      };
+    }
+    const { trackURI, startTime } = this.currentTrack ?? {};
+    if (!trackURI || !startTime) return null;
+    return {
+      trackUri: trackURI,
+      positionMs: Date.now() - startTime.getTime(),
+      playing: true,
+      preview: null,
+    };
+  }
+
+  private getPreviewState(): SequencePreview | null {
+    if (!this.preview) return null;
+    const { id, followsSong } = this.preview;
+    const groupIds = [...new Set(this.timeline!.commands.map((c) => c.groupId))];
+    const isUsed = (groupId: number) => this.entities.some((e) => e.id === groupId);
+    return {
+      id,
+      followsSong,
+      lightsGroupIds: groupIds.filter(isUsed),
+      skippedLightsGroupIds: groupIds.filter((g) => !isUsed(g)),
+    };
+  }
+
   tick(): LightsGroup[] {
     if (this.pausedAt !== null) return this.entities;
 
     if (this.timeline) {
-      const { commands } = this.timeline;
+      const { commands, end } = this.timeline;
       const { position } = this;
+      if (this.preview && !this.preview.followsSong && position >= end) {
+        // Other handlers already had their tick, so lights that go back now are black for one frame
+        const { id } = this.preview;
+        setImmediate(() => this.stopPreview(id));
+        return this.entities;
+      }
       while (this.cursor < commands.length && commands[this.cursor].startTime <= position) {
         const { groupId, kind, cue } = commands[this.cursor++];
         const group = this.entities.find((e) => e.id === groupId);
@@ -86,7 +155,19 @@ export default class EffectSequenceHandler extends EffectsHandler {
     this.currentTrack = track;
 
     const { startTime, trackURI } = track;
+    if (this.preview) {
+      this.preview.paused = null;
+      if (trackURI === this.trackUri && startTime) {
+        this.preview.followsSong = true;
+        this.seek(startTime.getTime());
+      } else if (this.preview.followsSong) {
+        this.stopPreview(this.preview.id);
+      }
+      return;
+    }
+
     if (trackURI !== this.trackUri) this.clear();
+    this.emitUpdate();
     if (!trackURI || !startTime) return;
 
     getDataSource()
@@ -97,8 +178,8 @@ export default class EffectSequenceHandler extends EffectsHandler {
         return null;
       })
       .then((cues) => {
-        // The track was stopped or changed again while loading
-        if (this.currentTrack !== track) return;
+        // The track was stopped or changed again while loading, or a preview started
+        if (this.currentTrack !== track || this.preview) return;
         if (cues) {
           this.timeline = EffectSequenceTimeline.fromCues(cues);
           this.trackUri = trackURI;
@@ -114,14 +195,101 @@ export default class EffectSequenceHandler extends EffectsHandler {
   }
 
   /**
+   * Get the time at which the given track started, if it is playing now
+   * @param trackUri
+   */
+  public getTrackStart(trackUri: string): number | undefined {
+    return this.currentTrack?.trackURI === trackUri
+      ? this.currentTrack.startTime?.getTime()
+      : undefined;
+  }
+
+  /**
+   * Play the given cues until the last one is over, instead of the sequence of the current track.
+   * If the track of the preview is playing, the preview follows that track.
+   * @param trackUri
+   * @param cues
+   * @param positionMs Ignored when following the track
+   * @param onEnd
+   * @returns ID of the preview
+   */
+  public startPreview(
+    trackUri: string,
+    cues: LightsSequenceCue[],
+    positionMs: number,
+    onEnd: () => void,
+  ): string {
+    const trackStart = this.getTrackStart(trackUri);
+    const paused =
+      this.pausedAt !== null
+        ? { trackUri: this.trackUri!, timeline: this.timeline!, position: this.pausedAt }
+        : null;
+    this.preview = { id: randomUUID(), followsSong: trackStart !== undefined, onEnd, paused };
+    this.trackUri = trackUri;
+    this.timeline = EffectSequenceTimeline.fromCues(cues);
+    this.seek(trackStart ?? Date.now() - positionMs);
+    return this.preview.id;
+  }
+
+  public hasPreview(id: string): boolean {
+    return this.preview?.id === id;
+  }
+
+  /**
+   * Continue the preview at its current position with other cues
+   */
+  public updatePreview(cues: LightsSequenceCue[]) {
+    this.timeline = EffectSequenceTimeline.fromCues(cues);
+    this.seek(this.startTime);
+  }
+
+  /**
+   * Stop the preview, and continue with the sequence of the current track
+   * @param id Only stop this preview. By default, any preview is stopped
+   */
+  public stopPreview(id?: string) {
+    if (!this.preview || (id !== undefined && id !== this.preview.id)) return;
+    const { onEnd, paused } = this.preview;
+    this.preview = null;
+    onEnd();
+    if (this.currentTrack) {
+      this.changeTrack([this.currentTrack]);
+    } else if (paused) {
+      this.trackUri = paused.trackUri;
+      this.timeline = paused.timeline;
+      this.seek(Date.now() - paused.position);
+      // Show the effects once, because they do not tick during a pause
+      super.tick();
+      this.stopTrack();
+    } else {
+      this.clear();
+      this.emitUpdate();
+    }
+  }
+
+  public reset() {
+    this.stopPreview();
+  }
+
+  private emitUpdate() {
+    this.backofficeSyncEmitter.emit('lights_sequence_update');
+  }
+
+  /**
    * Handle pausing or stopping the music. The lights keep their current state, except for strobes.
    */
   private stopTrack() {
     this.currentTrack = null;
-    if (!this.timeline) return;
+    if (this.preview) {
+      if (this.preview.followsSong) this.stopPreview();
+      return;
+    }
 
-    this.pausedAt = this.position;
-    this.entities.forEach((group) => this.setCue(group, 'strobe', null));
+    if (this.timeline) {
+      this.pausedAt = this.position;
+      this.entities.forEach((group) => this.setCue(group, 'strobe', null));
+    }
+    this.emitUpdate();
   }
 
   private seek(startTime: number) {
@@ -140,6 +308,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
     this.pausedAt = null;
     this.cursor = this.timeline!.indexAfter(this.position);
     this.restoreCues(this.entities);
+    this.emitUpdate();
   }
 
   private clear() {

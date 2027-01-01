@@ -6,9 +6,12 @@ import SequencesService, {
   BaseSequenceResponse,
   CreateSequenceParams,
   SequenceResponse,
+  StartPreviewParams,
+  UpdatePreviewParams,
   UpdateSequenceParams,
 } from './sequences-service';
-import EffectSequenceHandler from './effect-sequence-handler';
+import EffectSequenceHandler, { SequencePlayback } from './effect-sequence-handler';
+import LightsGroupBorrower from './lights-group-borrower';
 import HandlerManager from '../../root/handler-manager';
 import { LightsGroup } from '../../lights/entities';
 import { LightsSequence } from '../../lights/entities/sequences';
@@ -16,19 +19,30 @@ import { SecurityNames } from '../../../helpers/security';
 import logger from '../../../logger';
 import { securityGroups } from '../../../helpers/security-groups';
 
+interface SequencePlaybackResponse {
+  /** Null if nothing is playing */
+  playback: SequencePlayback | null;
+}
+
+interface StartPreviewResponse extends SequencePlaybackResponse {
+  previewId: string;
+}
+
 @injectable()
 @Route('handler/lights/sequences')
 @Tags('Handlers')
 export class SequencesController extends Controller {
-  constructor(private readonly handlerManager: HandlerManager) {
+  constructor(
+    private readonly handlerManager: HandlerManager,
+    private readonly lightsGroupBorrower: LightsGroupBorrower,
+  ) {
     super();
   }
 
-  private getSequenceHandler(): EffectSequenceHandler | undefined {
+  private getSequenceHandler(): EffectSequenceHandler {
     return this.handlerManager
       .getHandlers(LightsGroup)
-      .find((h) => h.constructor.name === EffectSequenceHandler.name) as
-      EffectSequenceHandler | undefined;
+      .find((h) => h.constructor.name === EffectSequenceHandler.name) as EffectSequenceHandler;
   }
 
   @Security(SecurityNames.LOCAL, securityGroups.sequences.base)
@@ -72,7 +86,7 @@ export class SequencesController extends Controller {
       if (conflict) return invalidSequenceResponse(400, { reason: conflict });
       throw e;
     }
-    this.getSequenceHandler()?.reload(sequence.trackUri);
+    this.getSequenceHandler().reload(sequence.trackUri);
     return SequencesService.toSequenceResponse(sequence);
   }
 
@@ -109,8 +123,8 @@ export class SequencesController extends Controller {
     }
 
     const handler = this.getSequenceHandler();
-    handler?.reload(sequence.trackUri);
-    if (updatedSequence.trackUri !== sequence.trackUri) handler?.reload(updatedSequence.trackUri);
+    handler.reload(sequence.trackUri);
+    if (updatedSequence.trackUri !== sequence.trackUri) handler.reload(updatedSequence.trackUri);
 
     return SequencesService.toSequenceResponse(updatedSequence);
   }
@@ -129,6 +143,86 @@ export class SequencesController extends Controller {
     }
     await service.deleteSequence(id);
 
-    this.getSequenceHandler()?.reload(sequence.trackUri);
+    this.getSequenceHandler().reload(sequence.trackUri);
+  }
+
+  /**
+   * Get the song or preview that is playing now
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.sequences.base)
+  @Get('playback')
+  public getSequencePlayback(): SequencePlaybackResponse {
+    return { playback: this.getSequenceHandler().playback };
+  }
+
+  /**
+   * Play cues on the lights without saving them. The lights groups go back to what they were doing
+   * when the preview ends. A preview that was already playing is stopped.
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.sequences.privileged)
+  @Post('preview')
+  public async startPreview(
+    @Request() req: ExpressRequest,
+    @Body() params: StartPreviewParams,
+    @Res() invalidPreviewResponse: TsoaResponse<400, { reason: string }>,
+  ): Promise<StartPreviewResponse> {
+    const { trackUri, positionMs } = params;
+    logger.audit(req.user, `Start a preview of a lights sequence (${trackUri}).`);
+
+    const service = new SequencesService();
+    const groups = await service.getLightsGroups(params.cues);
+    const reason = service.validateCues(params, groups);
+    if (reason) return invalidPreviewResponse(400, { reason });
+
+    const cues = service.createCues(params.cues);
+    const handler = this.getSequenceHandler();
+    if (
+      handler.getTrackStart(trackUri) === undefined &&
+      !cues.some((c) => c.timestamp + c.duration > positionMs)
+    ) {
+      return invalidPreviewResponse(400, { reason: 'There are no cues after this position.' });
+    }
+
+    handler.stopPreview();
+    this.lightsGroupBorrower.borrow(groups);
+    const previewId = handler.startPreview(trackUri, cues, positionMs, () =>
+      this.lightsGroupBorrower.returnAll(),
+    );
+    return { previewId, playback: handler.playback };
+  }
+
+  /**
+   * Change the cues of a preview. Does nothing if that preview has ended.
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.sequences.privileged)
+  @Put('preview/{id}')
+  public async updatePreview(
+    id: string,
+    @Body() params: UpdatePreviewParams,
+    @Res() invalidPreviewResponse: TsoaResponse<400, { reason: string }>,
+  ): Promise<SequencePlaybackResponse> {
+    const service = new SequencesService();
+    const groups = await service.getLightsGroups(params.cues);
+    const reason = service.validateCues(params, groups);
+    if (reason) return invalidPreviewResponse(400, { reason });
+
+    const handler = this.getSequenceHandler();
+    if (handler.hasPreview(id)) {
+      this.lightsGroupBorrower.borrow(groups);
+      handler.updatePreview(service.createCues(params.cues));
+    }
+    return { playback: handler.playback };
+  }
+
+  /**
+   * Stop a preview. Does nothing if that preview has ended.
+   */
+  @Security(SecurityNames.LOCAL, securityGroups.sequences.privileged)
+  @Delete('preview/{id}')
+  public stopPreview(@Request() req: ExpressRequest, id: string): SequencePlaybackResponse {
+    logger.audit(req.user, 'Stop the preview of a lights sequence.');
+    const handler = this.getSequenceHandler();
+    handler.stopPreview(id);
+    return { playback: handler.playback };
   }
 }

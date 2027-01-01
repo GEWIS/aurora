@@ -1,7 +1,8 @@
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex flex-row gap-1 items-center justify-end">
-      <span class="text-sm text-muted-color mr-1">Zoom</span>
+    <div class="flex flex-row flex-wrap gap-1 items-center">
+      <slot />
+      <span class="text-sm text-muted-color ml-auto mr-1">Zoom</span>
       <Button
         aria-label="Zoom out"
         :disabled="pixelsPerSecond <= MIN_ZOOM"
@@ -72,6 +73,7 @@
             class="absolute inset-y-0 z-2 border-l-2 border-primary pointer-events-none"
             :style="{ left: `calc(${playhead} * var(--ms-width))` }"
           />
+          <SequencePositionLine v-if="playing" :song-length="songLength" />
           <div
             class="relative h-8 border-b border-surface"
             :class="{ 'cursor-pointer': editable }"
@@ -132,6 +134,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import _ from 'lodash';
 import SequenceCueBlock from '@/components/lights/sequences/SequenceCueBlock.vue';
+import SequencePositionLine from '@/components/lights/sequences/SequencePositionLine.vue';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import { formatTrackTime } from '@/utils/formatterUtils';
 import {
@@ -154,6 +157,8 @@ const props = defineProps<{
   songLength: number;
   selectedKeys: Set<number>;
   playhead: number;
+  /** Show the current position in the song */
+  playing: boolean;
   editable: boolean;
 }>();
 

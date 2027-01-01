@@ -66,14 +66,17 @@ export default class HandlerFactory {
   }
 
   public createLightHandlers(): BaseLightsHandler[] {
-    const { musicEmitter } = this.emitterStore;
+    const { musicEmitter, backofficeSyncEmitter } = this.emitterStore;
     // Create all light handlers
     const lightsHandlers: (BaseLightsHandler | null)[] = [
       this.createHandler(RandomEffectsHandler, () => new RandomEffectsHandler(musicEmitter)),
       this.createHandler(SetEffectsHandler, () => new SetEffectsHandler(musicEmitter)),
       this.createHandler(DevelopEffectsHandler, () => new DevelopEffectsHandler(musicEmitter)),
       this.createHandler(ScenesHandler, () => new ScenesHandler(musicEmitter)),
-      this.createHandler(EffectSequenceHandler, () => new EffectSequenceHandler(musicEmitter)),
+      this.createHandler(
+        EffectSequenceHandler,
+        () => new EffectSequenceHandler(musicEmitter, backofficeSyncEmitter),
+      ),
       this.createHandler(
         TimeTrailRaceLightsHandler,
         () => new TimeTrailRaceLightsHandler(musicEmitter),

@@ -1,5 +1,9 @@
 import _ from 'lodash';
-import { ColorEffectsStaticColor, ColorEffectsStrobe } from '@gewis/aurora-api-client';
+import {
+  ColorEffectsStaticColor,
+  ColorEffectsStrobe,
+  type SequenceCueParams,
+} from '@gewis/aurora-api-client';
 import { hasRequiredColors, type LightsEffect } from '@/utils/effectUtils';
 
 export const TIME_STEP = 500;
@@ -28,6 +32,15 @@ export const isOverlapping = (a: EditorCue, b: EditorCue): boolean =>
 
 export const isCueComplete = ({ effect }: EditorCue): boolean =>
   !!effect && hasRequiredColors(effect);
+
+/** Get the cues as the API expects them. All cues have to be complete */
+export const toCueParams = (cues: EditorCue[]): SequenceCueParams[] =>
+  cues.map(({ lightsGroupId, timestamp, duration, effect }) => ({
+    lightsGroupId,
+    timestamp,
+    duration,
+    effect: effect!,
+  }));
 
 /** The gap around a position in a lane, between the other cues and within the song */
 export const getFreeSpace = (

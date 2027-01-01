@@ -12,6 +12,8 @@ export default class ModeManager {
 
   private initialized = false;
 
+  private beforeEnableListeners: (() => void)[] = [];
+
   public static getInstance() {
     if (!this.instance) {
       this.instance = new ModeManager();
@@ -25,6 +27,14 @@ export default class ModeManager {
     this.initialized = true;
   }
 
+  /**
+   * Register a callback that is called before a mode takes its entities, and once more before it is active
+   * @param listener
+   */
+  public onBeforeEnable(listener: () => void) {
+    this.beforeEnableListeners.push(listener);
+  }
+
   public async enableMode<T extends BaseMode<any, any, any>>(
     modeClass: typeof BaseMode<any, any, any>,
     name: string,
@@ -32,8 +42,11 @@ export default class ModeManager {
   ): Promise<T> {
     // If an instance of this mode already exist, destroy it before creating a new one
     if (this.modes.has(modeClass)) this.disableMode(modeClass);
+    this.beforeEnableListeners.forEach((listener) => listener());
 
     const mode = await createMode();
+    // While the mode was created, it was not known yet which lights it uses
+    this.beforeEnableListeners.forEach((listener) => listener());
 
     this.modes.set(modeClass, mode);
     this._emitterStore.backofficeSyncEmitter.emit(`mode_${name}_update`);
@@ -42,6 +55,10 @@ export default class ModeManager {
 
   public getMode(modeClass: typeof BaseMode<any, any, any>) {
     return this.modes.get(modeClass);
+  }
+
+  public usesLightsGroup(id: number): boolean {
+    return [...this.modes.values()].some((mode) => mode?.lights.some((g) => g.id === id));
   }
 
   public disableMode(modeClass: typeof BaseMode<any, any, any>, name?: string) {

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import './env';
-import { registerServices } from './register-services';
+import { registerServices, stopPreviewBeforeModes } from './register-services';
 import { registerAllSettings } from './register-settings';
 import { createServer } from 'http';
 import * as fs from 'fs';
@@ -80,6 +80,7 @@ async function createApp(): Promise<void> {
   });
   await handlerManager.init();
   registerServices();
+  stopPreviewBeforeModes();
   const socketConnectionManager = new SocketConnectionManager(
     handlerManager,
     lightsSwitchManager,

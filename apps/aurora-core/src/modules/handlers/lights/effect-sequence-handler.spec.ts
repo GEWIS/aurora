@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MusicEmitter } from '../../events';
+import { BackofficeSyncEmitter, MusicEmitter } from '../../events';
 import {
   LightsGroup,
   LightsGroupMovingHeadRgbs,
@@ -91,7 +91,9 @@ describe('EffectSequenceHandler', () => {
 
     find.mockReset();
     emitter = new MusicEmitter();
-    handler = new EffectSequenceHandler(emitter);
+    const backofficeSyncEmitter = new BackofficeSyncEmitter();
+    backofficeSyncEmitter.on('*', () => {});
+    handler = new EffectSequenceHandler(emitter, backofficeSyncEmitter);
     handler.registerEntity(group);
   });
 
@@ -645,5 +647,131 @@ describe('EffectSequenceHandler', () => {
     expect(otherPar.toDmx(1)).toEqual(OFF);
     expect(outputAfter(1000)).toEqual(OFF);
     expect(otherPar.toDmx(1)).toEqual([255, 0, 0]);
+  });
+
+  describe('preview', () => {
+    const onEnd = vi.fn();
+    const green = (timestamp: number, duration: number) =>
+      cue(group, timestamp, duration, 'StaticColor', { color: 'green' });
+
+    beforeEach(() => {
+      onEnd.mockReset();
+      find.mockResolvedValue([green(0, 60_000)]);
+    });
+
+    it('should play from the given position and end after the last cue, without a dark frame', () => {
+      handler.startPreview(TRACK, [red(1000, 500)], 900, onEnd);
+
+      expect(outputAfter(0)).toEqual(OFF);
+      expect(outputAfter(100)).toEqual([255, 0, 0]);
+      expect(outputAfter(500)).toEqual([255, 0, 0]);
+      expect(onEnd).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+      expect(handler.playback).toBeNull();
+      expect(outputAfter(0)).toEqual(OFF);
+    });
+
+    it('should keep its position when the cues change', () => {
+      const id = handler.startPreview(TRACK, [red(0, 5000)], 0, onEnd);
+      vi.advanceTimersByTime(2000);
+
+      handler.updatePreview([red(0, 2500), green(2500, 2500)]);
+
+      expect(handler.playback).toMatchObject({ positionMs: 2000, preview: { id } });
+      expect(outputAfter(499)).toEqual([255, 0, 0]);
+      expect(outputAfter(1)).toEqual([0, 255, 0]);
+    });
+
+    it('should play instead of another song, which continues afterwards', async () => {
+      await play(0, 'spotify:track:other');
+      handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      await play(0, 'spotify:track:other');
+      expect(outputAfter(500)).toEqual([255, 0, 0]);
+      expect(handler.playback?.preview?.followsSong).toBe(false);
+
+      handler.stopPreview();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(outputAfter(0)).toEqual([0, 255, 0]);
+      expect(handler.playback).toMatchObject({ trackUri: 'spotify:track:other', preview: null });
+    });
+
+    it('should follow its own song, also after the last cue, until the song stops', async () => {
+      await play(3000);
+      handler.startPreview(TRACK, [red(4000, 1000)], 0, onEnd);
+
+      expect(handler.playback).toMatchObject({ positionMs: 3000, preview: { followsSong: true } });
+      expect(outputAfter(1000)).toEqual([255, 0, 0]);
+      expect(outputAfter(1000)).toEqual(OFF);
+
+      emitter.emitSpotify('seek_track', [
+        { title: '', artists: [], trackURI: TRACK, startTime: new Date(Date.now() - 4500) },
+      ]);
+      expect(outputAfter(0)).toEqual([255, 0, 0]);
+      expect(onEnd).not.toHaveBeenCalled();
+
+      emitter.emitSpotify('stop');
+      expect(onEnd).toHaveBeenCalledTimes(1);
+      expect(handler.playback).toBeNull();
+    });
+
+    it('should follow its song when that starts during the preview, and stop at the next song', async () => {
+      handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      await play(500);
+      expect(handler.playback).toMatchObject({ positionMs: 500, preview: { followsSong: true } });
+
+      await play(0, 'spotify:track:other');
+
+      expect(onEnd).toHaveBeenCalledTimes(1);
+      expect(outputAfter(0)).toEqual([0, 255, 0]);
+    });
+
+    it('should continue a pause after a preview', async () => {
+      const fade = cue(group, 0, 1000, 'StaticColor', { color: 'green', brightenTimeMs: 1000 });
+      find.mockResolvedValue([fade]);
+      await play(400);
+      const frozen = outputAfter(0);
+      emitter.emitSpotify('stop');
+      handler.startPreview('spotify:track:other', [red(0, 5000)], 0, onEnd);
+      expect(outputAfter(1000)).toEqual([255, 0, 0]);
+
+      handler.stopPreview();
+
+      expect(outputAfter(1000)).toEqual(frozen);
+      expect(handler.playback).toMatchObject({
+        trackUri: TRACK,
+        positionMs: 400,
+        playing: false,
+        preview: null,
+      });
+    });
+
+    it('should not stop a newer preview with an old ID', () => {
+      const id = handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      handler.stopPreview(id);
+      const newId = handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+
+      handler.stopPreview(id);
+
+      expect(handler.hasPreview(newId)).toBe(true);
+    });
+  });
+
+  it('should report a song without a sequence, and the position during a pause', async () => {
+    find.mockResolvedValue([]);
+    await play(1000);
+    expect(handler.playback).toEqual({
+      trackUri: TRACK,
+      positionMs: 1000,
+      playing: true,
+      preview: null,
+    });
+
+    vi.advanceTimersByTime(500);
+    emitter.emitSpotify('stop');
+    vi.advanceTimersByTime(500);
+    expect(handler.playback).toMatchObject({ positionMs: 1500, playing: false });
   });
 });

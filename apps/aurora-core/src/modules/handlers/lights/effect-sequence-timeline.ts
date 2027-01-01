@@ -21,6 +21,11 @@ export function getLaneKind(effectName: string): SequenceLaneKind {
 }
 
 export default class EffectSequenceTimeline extends Timeline<SequenceLane, SequenceCommand> {
+  /** Time (in ms) at which the last cue is over */
+  public get end(): number {
+    return this.commands.at(-1)?.startTime ?? 0;
+  }
+
   public static fromCues(cues: LightsSequenceCue[]): EffectSequenceTimeline {
     const commands = cues.flatMap((cue): SequenceCommand[] => {
       if (cue.duration <= 0) return [];

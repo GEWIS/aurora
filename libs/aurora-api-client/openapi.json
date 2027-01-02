@@ -865,6 +865,10 @@
 						"type": "boolean",
 						"description": "Whether Time Trail Race (Spoelbakkenrace) should be available/present."
 					},
+					"EffectSequences.AutoTrigger": {
+						"type": "boolean",
+						"description": "Whether a song with an enabled sequence automatically takes over the lights groups\nof that sequence. They go back to what they were doing afterwards."
+					},
 					"RoomResponsibleLegacyScreenURL": {
 						"type": "string"
 					},
@@ -978,6 +982,7 @@
 					"Centurion",
 					"Centurion.DiscoballLightsSwitchIds",
 					"TimeTrailRace",
+					"EffectSequences.AutoTrigger",
 					"RoomResponsibleLegacyScreenURL",
 					"Poster",
 					"Poster.DefaultMinimal",
@@ -1014,6 +1019,7 @@
 							"Centurion",
 							"Centurion.DiscoballLightsSwitchIds",
 							"TimeTrailRace",
+							"EffectSequences.AutoTrigger",
 							"RoomResponsibleLegacyScreenURL",
 							"Poster",
 							"Poster.DefaultMinimal",
@@ -8748,6 +8754,7 @@
 											"Centurion",
 											"Centurion.DiscoballLightsSwitchIds",
 											"TimeTrailRace",
+											"EffectSequences.AutoTrigger",
 											"RoomResponsibleLegacyScreenURL",
 											"Poster",
 											"Poster.DefaultMinimal",

@@ -6,6 +6,8 @@ import { container } from './ioc';
 
 import EffectSequenceHandler from './modules/handlers/lights/effect-sequence-handler';
 import LightsGroupBorrower from './modules/handlers/lights/lights-group-borrower';
+import SequenceAutoTrigger from './modules/handlers/lights/sequence-auto-trigger';
+import EmitterStore from './modules/events/emitter-store';
 import { LightsGroup } from './modules/lights/entities';
 import HandlerManager from './modules/root/handler-manager';
 import ModeManager from './modules/modes/mode-manager';
@@ -48,15 +50,25 @@ export function registerServices(): void {
   });
 }
 
-/**
- * Modes remember the handlers of their lights, so give borrowed lights back before a mode starts.
- */
-export function stopPreviewBeforeModes(): void {
-  ModeManager.getInstance().onBeforeEnable(() =>
-    HandlerManager.getInstance()
-      .getHandlers(LightsGroup)
-      .find((h) => h instanceof EffectSequenceHandler)
-      ?.stopPreview(),
+export function initSequenceAutoTrigger(): void {
+  const handler = HandlerManager.getInstance()
+    .getHandlers(LightsGroup)
+    .find((h) => h instanceof EffectSequenceHandler);
+  if (!handler) return;
+
+  const autoTrigger = new SequenceAutoTrigger(
+    handler,
+    LightsGroupBorrower.getInstance(),
+    ModeManager.getInstance(),
+    FeatureFlagManager.getInstance(),
+    ServerSettingsStore.getInstance(),
+    EmitterStore.getInstance().backofficeSyncEmitter,
   );
+  handler.onReset = () => autoTrigger.release();
+  // Modes remember the handlers of their lights, so give borrowed lights back before a mode starts
+  ModeManager.getInstance().onBeforeEnable(() => {
+    handler.stopPreview();
+    autoTrigger.release();
+  });
 }
 /* v8 ignore stop */

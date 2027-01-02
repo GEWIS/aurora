@@ -1,15 +1,18 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import supertest from 'supertest';
+import { Repository } from 'typeorm';
 import { TestEnvironment, type TestApp } from '../shared/test-app';
 import { expectApiError, expectValidationError } from '../shared/response-matchers';
 import { getDataSource } from '@aurora/database';
 import { EmitterStore } from '@aurora/modules/events';
 import EffectSequenceHandler from '@aurora/modules/handlers/lights/effect-sequence-handler';
 import { LightsGroup } from '@aurora/modules/lights/entities';
+import CenturionMode from '@aurora/modules/modes/centurion/centurion-mode';
 import ModeManager from '@aurora/modules/modes/mode-manager';
 import TimeTrailRaceMode from '@aurora/modules/modes/time-trail-race/time-trail-race-mode';
 import HandlerManager from '@aurora/modules/root/handler-manager';
-import { stopPreviewBeforeModes } from '@aurora/register-services';
+import { ServerSettingsStore } from '@aurora/modules/server-settings';
+import { initSequenceAutoTrigger } from '@aurora/register-services';
 
 const URL = '/api/handler/lights/sequences';
 const TRACK = 'spotify:track:preview';
@@ -73,7 +76,7 @@ const expectHandlerInDatabase = (id: number, name: string) =>
 beforeAll(async () => {
   testApp = await TestEnvironment.getInstance().getTestApp();
   ModeManager.getInstance().init(EmitterStore.getInstance());
-  stopPreviewBeforeModes();
+  initSequenceAutoTrigger();
 
   const controller = await post('/api/lights/controller', { name: 'Preview Test Controller' });
   const addGroup = async (firstChannel: number) => {
@@ -251,7 +254,7 @@ describe('Lending lights groups', () => {
     expect(stateOf(groupId)).toEqual(['RandomEffectsHandler', expect.anything()]);
   });
 
-  it('gives a group back that it borrowed while a mode was starting', async () => {
+  it('does not borrow a group while a mode is starting', async () => {
     await setHandler(groupId, 'RandomEffectsHandler');
     const group = await getDataSource().getRepository(LightsGroup).findOneByOrFail({ id: groupId });
     const modeManager = ModeManager.getInstance();
@@ -259,7 +262,7 @@ describe('Lending lights groups', () => {
     await modeManager.enableMode(TimeTrailRaceMode, 'time-trail-racing', async () => {
       const mode = new TimeTrailRaceMode([group], [], []);
       await post(`${URL}/preview`, preview());
-      expect(stateOf(groupId)[0]).toBe('EffectSequenceHandler');
+      expect(stateOf(groupId)[0]).toBe('TimeTrailRaceLightsHandler');
       return mode;
     });
 
@@ -276,5 +279,363 @@ describe('Lending lights groups', () => {
     await testApp.authorizedAgent.delete(`${URL}/preview/${previewId}`);
 
     expect(stateOf(groupId)).toEqual(['EffectSequenceHandler', OFF]);
+  });
+});
+
+describe('Auto-trigger', () => {
+  const FIRST = 'spotify:track:first';
+  const SECOND = 'spotify:track:second';
+  const SCENES = 'ScenesHandler';
+  const SEQUENCE = 'EffectSequenceHandler';
+  const blue = { type: 'StaticColor', props: { color: 'blue' } };
+
+  let firstId: number;
+
+  const setFlag = (value: boolean) =>
+    ServerSettingsStore.getInstance().setSetting('EffectSequences.AutoTrigger', value);
+
+  const sequence = (trackUri: string, cues: object[], enabled = true) => ({
+    trackUri,
+    title: trackUri,
+    artist: '',
+    durationMs: 60_000,
+    enabled,
+    tempos: [],
+    cues,
+  });
+
+  async function saveFirst(cues: object[], enabled = true) {
+    const res = await testApp.authorizedAgent
+      .put(`${URL}/sequence/${firstId}`)
+      .send(sequence(FIRST, cues, enabled));
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+  }
+
+  /** Wait until an update, which loads a sequence and lights groups, is done */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  async function play(trackURI: string, position = 0) {
+    const startTime = new Date(Date.now() - position);
+    EmitterStore.getInstance().musicEmitter.emitSpotify('change_track', [
+      { title: '', artists: [], trackURI, startTime },
+    ]);
+    await settle();
+  }
+
+  async function stop() {
+    EmitterStore.getInstance().musicEmitter.emitSpotify('stop');
+    await settle();
+  }
+
+  const handlers = () => [groupId, otherGroupId].map((id) => stateOf(id)[0]);
+
+  beforeAll(async () => {
+    const first = await post(`${URL}/sequence`, sequence(FIRST, [cue()]));
+    firstId = first.id;
+    await post(
+      `${URL}/sequence`,
+      sequence(SECOND, [cue({ effect: blue }), cue({ lightsGroupId: otherGroupId })]),
+    );
+  });
+
+  beforeEach(async () => {
+    await setFlag(true);
+    await setHandler(groupId, SCENES);
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await play('spotify:track:none');
+    await stop();
+    await setFlag(false);
+    await saveFirst([cue()]);
+  });
+
+  it('takes the lights for a song with a sequence, also when they were off, and gives them back', async () => {
+    await play(SECOND);
+    expect(stateOf(groupId)).toEqual([SEQUENCE, BLUE]);
+    expect(stateOf(otherGroupId)).toEqual([SEQUENCE, RED]);
+    await expectHandlerInDatabase(groupId, SCENES);
+    await expectHandlerInDatabase(otherGroupId, '');
+
+    await play('spotify:track:none');
+    expect(handlers()).toEqual([SCENES, undefined]);
+  });
+
+  it('follows the feature flag, also during a song', async () => {
+    await setFlag(false);
+    await play(FIRST);
+    expect(handlers()).toEqual([SCENES, undefined]);
+
+    await setFlag(true);
+    await settle();
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+
+    await setFlag(false);
+    await settle();
+    expect(handlers()).toEqual([SCENES, undefined]);
+  });
+
+  it('keeps a lights group that the next song also uses', async () => {
+    await play(FIRST);
+    const scenesHandler = lightsHandlers().find((h) => h.constructor.name === SCENES)!;
+    const registerEntity = vi.spyOn(scenesHandler, 'registerEntity');
+
+    await play(SECOND);
+    expect(handlers()).toEqual([SEQUENCE, SEQUENCE]);
+    await play(FIRST);
+    expect(handlers()).toEqual([SEQUENCE, undefined]);
+    expect(registerEntity).not.toHaveBeenCalled();
+
+    registerEntity.mockRestore();
+    await play('spotify:track:none');
+    expect(handlers()).toEqual([SCENES, undefined]);
+  });
+
+  it('gives the lights back after the last cue, and takes them again after a seek', async () => {
+    await saveFirst([cue({ duration: 1000 })]);
+    await play(FIRST, 800);
+    expect(handlers()[0]).toBe(SEQUENCE);
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    handlers();
+    await settle();
+    expect(handlers()[0]).toBe(SCENES);
+
+    await play(FIRST, 100);
+    expect(handlers()[0]).toBe(SEQUENCE);
+  });
+
+  it('gives the lights back after a long pause, until the song continues', async () => {
+    await play(FIRST);
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const wait = async (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+    };
+    EmitterStore.getInstance().musicEmitter.emitSpotify('stop');
+    await wait(0);
+    await wait(29_000);
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+    await wait(2000);
+    expect(handlers()[0]).toBe(SCENES);
+
+    vi.useRealTimers();
+    await play(FIRST, 1000);
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+  });
+
+  it('follows changes to the sequence during the song', async () => {
+    await saveFirst([cue()], false);
+    await play(FIRST);
+    expect(handlers()).toEqual([SCENES, undefined]);
+
+    await saveFirst([cue()]);
+    await settle();
+    expect(handlers()).toEqual([SEQUENCE, undefined]);
+
+    await saveFirst([cue({ lightsGroupId: otherGroupId })]);
+    await settle();
+    expect(handlers()).toEqual([SCENES, SEQUENCE]);
+  });
+
+  it('leaves a lights group that someone moved alone until the next song', async () => {
+    await play(FIRST);
+    await setHandler(groupId, 'RandomEffectsHandler');
+    await saveFirst([cue()]);
+    await settle();
+    expect(handlers()[0]).toBe('RandomEffectsHandler');
+    await play(FIRST, 60_000);
+    await play(FIRST);
+    expect(handlers()[0]).toBe('RandomEffectsHandler');
+
+    const { previewId } = await post(`${URL}/preview`, preview());
+    expect(handlers()[0]).toBe(SEQUENCE);
+    await testApp.authorizedAgent.delete(`${URL}/preview/${previewId}`);
+    await settle();
+    expect(handlers()[0]).toBe('RandomEffectsHandler');
+
+    await play(SECOND);
+    expect(handlers()[0]).toBe(SEQUENCE);
+    await play('spotify:track:none');
+    expect(handlers()[0]).toBe('RandomEffectsHandler');
+  });
+
+  it('continues with the song after a preview', async () => {
+    await play(FIRST);
+    const { previewId } = await post(
+      `${URL}/preview`,
+      preview({ cues: [cue({ effect: blue }), cue({ lightsGroupId: otherGroupId })] }),
+    );
+    expect(stateOf(groupId)).toEqual([SEQUENCE, BLUE]);
+
+    await testApp.authorizedAgent.delete(`${URL}/preview/${previewId}`);
+    await settle();
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+    expect(handlers()[1]).toBeUndefined();
+  });
+
+  it('gives the lights back after a preview when the song ended in the meantime', async () => {
+    await play(FIRST);
+    const { previewId } = await post(`${URL}/preview`, preview());
+    await play('spotify:track:none');
+
+    await testApp.authorizedAgent.delete(`${URL}/preview/${previewId}`);
+    await settle();
+    expect(handlers()[0]).toBe(SCENES);
+  });
+
+  it('gives the lights back before a mode starts, and does not take them during the song', async () => {
+    await play(SECOND);
+    await post('/api/modes/time-trail-race', {
+      lightsGroupIds: [groupId],
+      screenIds: [],
+      audioIds: [],
+      sessionName: 'test',
+    });
+    await settle();
+    expect(handlers()).toEqual(['TimeTrailRaceLightsHandler', undefined]);
+
+    await play(SECOND, 5000);
+    expect(handlers()).toEqual(['TimeTrailRaceLightsHandler', undefined]);
+
+    await testApp.authorizedAgent.delete('/api/modes/time-trail-race');
+    expect(handlers()[0]).toBe(SCENES);
+  });
+
+  it('does not take the lights after a mode started while another song was loading', async () => {
+    await play(FIRST);
+    await post(`${URL}/preview`, preview());
+    await play(SECOND);
+    await post('/api/modes/time-trail-race', {
+      lightsGroupIds: [groupId],
+      screenIds: [],
+      audioIds: [],
+      sessionName: 'test',
+    });
+    await settle();
+    expect(handlers()).toEqual(['TimeTrailRaceLightsHandler', undefined]);
+  });
+
+  it('takes no lights while Centurion starts or is active, until the next song', async () => {
+    const { body: tapes } = await testApp.authorizedAgent.get('/api/modes/centurion/tapes');
+    const sequenceHandler = lightsHandlers().find((h) => h.constructor.name === SEQUENCE)!;
+    await play(FIRST);
+    const registerEntity = vi.spyOn(sequenceHandler, 'registerEntity');
+    const initialize = vi.spyOn(CenturionMode.prototype, 'initialize');
+    initialize.mockImplementationOnce(async function (this: CenturionMode, musicEmitter) {
+      await play(SECOND);
+      await this.initialize(musicEmitter);
+    });
+
+    await post('/api/modes/centurion', {
+      lightsGroupIds: [groupId],
+      screenIds: [],
+      audioIds: [],
+      centurionName: tapes[0].name,
+      centurionArtist: tapes[0].artist,
+    });
+    expect(initialize).toHaveBeenCalledTimes(2);
+    expect(registerEntity).not.toHaveBeenCalled();
+
+    await play(FIRST);
+    await play(SECOND);
+    await play(SECOND, 5000);
+    const { previewId } = await post(`${URL}/preview`, preview());
+    expect(handlers()).toEqual(['SetEffectsHandler', undefined]);
+    expect(registerEntity).not.toHaveBeenCalled();
+    await testApp.authorizedAgent.delete(`${URL}/preview/${previewId}`);
+
+    await testApp.authorizedAgent.delete('/api/modes/centurion');
+    await play(SECOND, 10_000);
+    expect(handlers()).toEqual([SCENES, undefined]);
+    await play(FIRST);
+    expect(handlers()).toEqual([SEQUENCE, undefined]);
+    initialize.mockRestore();
+    registerEntity.mockRestore();
+  });
+
+  it('does not take lights during a pause', async () => {
+    await setFlag(false);
+    await play(FIRST);
+    await stop();
+    await setFlag(true);
+    await settle();
+    expect(handlers()[0]).toBe(SCENES);
+
+    await play(FIRST);
+    expect(stateOf(groupId)).toEqual([SEQUENCE, RED]);
+  });
+
+  describe('with a slow database', () => {
+    beforeEach(() => {
+      const { findBy, findOne } = Repository.prototype;
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
+      vi.spyOn(Repository.prototype, 'findBy').mockImplementation(async function (
+        this: Repository<object>,
+        where,
+      ) {
+        await wait();
+        return findBy.call(this, where);
+      });
+      vi.spyOn(Repository.prototype, 'findOne').mockImplementation(async function (
+        this: Repository<object>,
+        options,
+      ) {
+        await wait();
+        return findOne.call(this, options);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('shows nothing else between two songs', async () => {
+      await play(FIRST);
+      const states = new Set<string>();
+      const timer = setInterval(() => states.add(JSON.stringify(stateOf(groupId))), 1);
+      await play(SECOND);
+      await play(FIRST);
+      clearInterval(timer);
+      expect([...states].sort()).toEqual(
+        [
+          [SEQUENCE, RED],
+          [SEQUENCE, BLUE],
+        ]
+          .map((s) => JSON.stringify(s))
+          .sort(),
+      );
+    });
+
+    it('does not take the lights when the song ends while they are loading', async () => {
+      const playing = play(FIRST);
+      await vi.waitFor(() => expect(Repository.prototype.findBy).toHaveBeenCalled(), {
+        interval: 1,
+      });
+      EmitterStore.getInstance().musicEmitter.emitAudio('change_track', [
+        { title: '', artists: [] },
+      ]);
+      await playing;
+      expect(handlers()[0]).toBe(SCENES);
+    });
+  });
+
+  it('leaves the default handlers after a reset until the next song', async () => {
+    await play(FIRST);
+    await post('/api/handler/all/reset-to-defaults', {});
+    await play(FIRST, 5000);
+    expect(handlers()[0]).toBeUndefined();
+
+    await play(SECOND, 60_000);
+    await post('/api/handler/all/reset-to-defaults', {});
+    await play(SECOND);
+    expect(handlers()).toEqual([undefined, undefined]);
+    await play(FIRST);
+    expect(handlers()[0]).toBe(SEQUENCE);
+
+    await play(SECOND);
+    expect(handlers()).toEqual([SEQUENCE, SEQUENCE]);
   });
 });

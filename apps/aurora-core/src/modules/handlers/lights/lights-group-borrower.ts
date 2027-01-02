@@ -5,9 +5,13 @@ import { LightsGroup } from '../../lights/entities';
 import ModeManager from '../../modes/mode-manager';
 import HandlerManager from '../../root/handler-manager';
 
+type Borrower = 'preview' | 'song';
+
 interface Loan {
   group: LightsGroup;
   from: string;
+  /** The group goes back when nobody uses it anymore */
+  borrowers: Set<Borrower>;
   /** Only for the SetEffectsHandler, because that handler cannot create them again */
   effects?: GroupEffects;
 }
@@ -21,7 +25,7 @@ export default class LightsGroupBorrower {
   private loans: Loan[] = [];
 
   /** Groups that joined since the last return, also when someone moved them away afterwards */
-  private joinedIds: Set<number> = new Set();
+  private joinedIds: Record<Borrower, Set<number>> = { preview: new Set(), song: new Set() };
 
   constructor(
     private handlerManager: HandlerManager,
@@ -48,24 +52,29 @@ export default class LightsGroupBorrower {
 
   /**
    * Borrow the given groups, except groups that are used by a mode or that joined before
+   * @param borrower
    * @param groups
    */
-  public borrow(groups: LightsGroup[]): void {
+  public borrow(borrower: Borrower, groups: LightsGroup[]): void {
     const held = this.getHeldGroups();
+    const joinedIds = this.joinedIds[borrower];
     groups.forEach((dbGroup) => {
-      if (this.joinedIds.has(dbGroup.id) || this.modeManager.usesLightsGroup(dbGroup.id)) return;
-      this.joinedIds.add(dbGroup.id);
+      if (joinedIds.has(dbGroup.id) || this.modeManager.usesLightsGroup(dbGroup.id)) return;
+      joinedIds.add(dbGroup.id);
 
       // Effects belong to the object that the handler already has
       const group = held.find((g) => g.id === dbGroup.id) ?? dbGroup;
       const from = this.handlerManager.getHandler(group) ?? '';
-      if (from === EffectSequenceHandler.name) return;
+      if (from === EffectSequenceHandler.name) {
+        this.loans.find((l) => l.group === group)?.borrowers.add(borrower);
+        return;
+      }
 
       const effects =
         from === SetEffectsHandler.name
           ? this.getSetEffectsHandler()?.getEffects(group)
           : undefined;
-      this.loans.push({ group, from, effects });
+      this.loans.push({ group, from, effects, borrowers: new Set([borrower]) });
       this.handlerManager.registerHandler(group, EffectSequenceHandler.name);
 
       // After a restart nobody remembers the loan, so keep the original handler in the database
@@ -74,13 +83,21 @@ export default class LightsGroupBorrower {
     });
   }
 
-  public returnAll(): void {
-    const { loans } = this;
-    this.loans = [];
-    this.joinedIds.clear();
+  /**
+   * Give groups back to what they were doing before
+   * @param borrower
+   * @param isKept Whether this borrower keeps the group with the given ID
+   */
+  public returnGroups(borrower: Borrower, isKept: (id: number) => boolean = () => false): void {
+    this.joinedIds[borrower] = new Set([...this.joinedIds[borrower]].filter(isKept));
+    this.loans.forEach(({ group, borrowers }) => {
+      if (!isKept(group.id)) borrowers.delete(borrower);
+    });
+    const returned = this.loans.filter((l) => l.borrowers.size === 0);
+    this.loans = this.loans.filter((l) => l.borrowers.size > 0);
 
     const held = this.getHeldGroups();
-    loans.forEach(({ group, from, effects }) => {
+    returned.forEach(({ group, from, effects }) => {
       // Someone chose a handler in the meantime, which always registers another object
       if (!held.includes(group)) return;
       this.handlerManager.registerHandler(group, from);

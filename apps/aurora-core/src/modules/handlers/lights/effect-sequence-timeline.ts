@@ -51,6 +51,10 @@ export default class EffectSequenceTimeline extends Timeline<SequenceLane, Seque
     });
   }
 
+  public get groupIds(): number[] {
+    return [...new Set(this.commands.map((c) => c.groupId))];
+  }
+
   /** Time (in ms) at which the last cue is over */
   public get end(): number {
     return this.commands.at(-1)?.startTime ?? 0;

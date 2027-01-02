@@ -420,6 +420,19 @@ describe('EffectSequenceHandler', () => {
     expect(outputAfter(100)).toEqual(OFF);
   });
 
+  it('should turn off when the music stops while the next track is loading', async () => {
+    find.mockResolvedValue([red(0, 5000)]);
+    await play();
+    expect(outputAfter(0)).toEqual([255, 0, 0]);
+
+    void play(0, 'spotify:track:next');
+    emitter.emitSpotify('stop');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(outputAfter(0)).toEqual(OFF);
+    expect(handler.playback).toBeNull();
+  });
+
   it('should ignore a slow sequence of a previous track', async () => {
     let resolve: (sequence: LightsSequenceCue[]) => void = () => {};
     find.mockReturnValueOnce(new Promise((r) => (resolve = r)));

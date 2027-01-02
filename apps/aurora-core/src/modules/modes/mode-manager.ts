@@ -14,6 +14,8 @@ export default class ModeManager {
 
   private beforeEnableListeners: (() => void)[] = [];
 
+  private nrStartingModes = 0;
+
   public static getInstance() {
     if (!this.instance) {
       this.instance = new ModeManager();
@@ -28,7 +30,7 @@ export default class ModeManager {
   }
 
   /**
-   * Register a callback that is called before a mode takes its entities, and once more before it is active
+   * Register a callback that is called before a mode takes its entities
    * @param listener
    */
   public onBeforeEnable(listener: () => void) {
@@ -44,20 +46,34 @@ export default class ModeManager {
     if (this.modes.has(modeClass)) this.disableMode(modeClass);
     this.beforeEnableListeners.forEach((listener) => listener());
 
-    const mode = await createMode();
-    // While the mode was created, it was not known yet which lights it uses
-    this.beforeEnableListeners.forEach((listener) => listener());
-
-    this.modes.set(modeClass, mode);
-    this._emitterStore.backofficeSyncEmitter.emit(`mode_${name}_update`);
-    return mode;
+    this.nrStartingModes += 1;
+    try {
+      const mode = await createMode();
+      this.modes.set(modeClass, mode);
+      this._emitterStore.backofficeSyncEmitter.emit(`mode_${name}_update`);
+      return mode;
+    } finally {
+      this.nrStartingModes -= 1;
+    }
   }
 
   public getMode(modeClass: typeof BaseMode<any, any, any>) {
     return this.modes.get(modeClass);
   }
 
+  /**
+   * Whether a mode is active or starting
+   */
+  public hasMode(): boolean {
+    return this.nrStartingModes > 0 || this.modes.size > 0;
+  }
+
+  /**
+   * Whether a mode uses the given lights group. While a mode starts, it can be any group
+   * @param id
+   */
   public usesLightsGroup(id: number): boolean {
+    if (this.nrStartingModes > 0) return true;
     return [...this.modes.values()].some((mode) => mode?.lights.some((g) => g.id === id));
   }
 

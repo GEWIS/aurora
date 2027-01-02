@@ -184,9 +184,9 @@ export class SequencesController extends Controller {
     }
 
     handler.stopPreview();
-    this.lightsGroupBorrower.borrow(groups);
+    this.lightsGroupBorrower.borrow('preview', groups);
     const previewId = handler.startPreview(trackUri, cues, params.tempos, positionMs, () =>
-      this.lightsGroupBorrower.returnAll(),
+      this.lightsGroupBorrower.returnGroups('preview'),
     );
     return { previewId, playback: handler.playback };
   }
@@ -208,7 +208,7 @@ export class SequencesController extends Controller {
 
     const handler = this.getSequenceHandler();
     if (handler.hasPreview(id)) {
-      this.lightsGroupBorrower.borrow(groups);
+      this.lightsGroupBorrower.borrow('preview', groups);
       handler.updatePreview(service.createCues(params.cues), params.tempos);
     }
     return { playback: handler.playback };

@@ -447,6 +447,9 @@ describe('While the song is playing', () => {
 
   it('shows changes made during a pause when the music resumes', async () => {
     const { id, ...params } = await create({ cues: red() });
+    // The song of the previous test is also red
+    playTrack('spotify:track:none');
+    await expectOutput(OFF);
     playTrack(params.trackUri);
     await expectOutput(RED);
     musicEmitter.emitSpotify('stop');

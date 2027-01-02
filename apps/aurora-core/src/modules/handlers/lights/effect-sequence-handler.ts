@@ -42,6 +42,13 @@ export interface SequencePlayback {
   preview: SequencePreview | null;
 }
 
+interface SequenceSong {
+  trackUri: string;
+  paused: boolean;
+  /** Empty after the last cue */
+  lightsGroupIds: number[];
+}
+
 export default class EffectSequenceHandler extends EffectsHandler {
   /** Track that is playing, also when it has no sequence */
   private currentTrack: TrackChangeEvent | null = null;
@@ -51,6 +58,9 @@ export default class EffectSequenceHandler extends EffectsHandler {
   private timeline: EffectSequenceTimeline | null = null;
 
   private cursor = 0;
+
+  /** The last cue is over, and this has been announced */
+  private ended = false;
 
   /** Number of beats of the timeline that the effects already had */
   private nrBeats = 0;
@@ -63,6 +73,8 @@ export default class EffectSequenceHandler extends EffectsHandler {
   private pausedAt: number | null = null;
 
   private preview: Preview | null = null;
+
+  public onReset: () => void = () => {};
 
   private activeCues: Map<SequenceLane, LightsSequenceCue> = new Map();
 
@@ -101,10 +113,29 @@ export default class EffectSequenceHandler extends EffectsHandler {
     };
   }
 
+  /**
+   * Song that is loaded, also when it has no sequence. Undefined while a preview plays
+   */
+  public get song(): SequenceSong | null | undefined {
+    const { trackUri, timeline } = this;
+    if (this.preview) return undefined;
+    if (!trackUri || !timeline) return null;
+    return {
+      trackUri,
+      paused: this.pausedAt !== null,
+      lightsGroupIds: this.position < timeline.end ? timeline.groupIds : [],
+    };
+  }
+
+  /** Song that is playing or paused, also when it is still loading */
+  public get currentTrackUri(): string | null {
+    return this.currentTrack?.trackURI ?? this.trackUri;
+  }
+
   private getPreviewState(): SequencePreview | null {
     if (!this.preview) return null;
     const { id, followsSong } = this.preview;
-    const groupIds = [...new Set(this.timeline!.commands.map((c) => c.groupId))];
+    const { groupIds } = this.timeline!;
     const isUsed = (groupId: number) => this.entities.some((e) => e.id === groupId);
     return {
       id,
@@ -125,6 +156,10 @@ export default class EffectSequenceHandler extends EffectsHandler {
         const { id } = this.preview;
         setImmediate(() => this.stopPreview(id));
         return this.entities;
+      }
+      if (!this.preview && !this.ended && position >= end) {
+        this.ended = true;
+        this.emitUpdate();
       }
       // Before the cues, because a new effect already counts the beats of its cue
       this.advanceBeats();
@@ -193,9 +228,10 @@ export default class EffectSequenceHandler extends EffectsHandler {
       return;
     }
 
-    if (trackURI !== this.trackUri) this.clear();
-    this.emitUpdate();
-    if (!trackURI || !startTime) return;
+    if (!trackURI || !startTime) {
+      this.clear();
+      return;
+    }
 
     getDataSource()
       .getRepository(LightsSequence)
@@ -215,7 +251,8 @@ export default class EffectSequenceHandler extends EffectsHandler {
           this.trackUri = trackURI;
         }
         // If loading failed, the track continues with the cues it already had
-        if (this.timeline) this.seek(startTime.getTime());
+        if (this.timeline && this.trackUri === trackURI) this.seek(startTime.getTime());
+        else this.clear();
       })
       .catch((e) => logger.error(e));
   }
@@ -295,12 +332,12 @@ export default class EffectSequenceHandler extends EffectsHandler {
       this.stopTrack();
     } else {
       this.clear();
-      this.emitUpdate();
     }
   }
 
   public reset() {
     this.stopPreview();
+    this.onReset();
   }
 
   private emitUpdate() {
@@ -311,9 +348,14 @@ export default class EffectSequenceHandler extends EffectsHandler {
    * Handle pausing or stopping the music. The lights keep their current state, except for strobes.
    */
   private stopTrack() {
+    const isLoading = this.currentTrack && this.currentTrack.trackURI !== this.trackUri;
     this.currentTrack = null;
     if (this.preview) {
       if (this.preview.followsSong) this.stopPreview();
+      return;
+    }
+    if (isLoading) {
+      this.clear();
       return;
     }
 
@@ -331,6 +373,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
     // Effects cannot go back to an earlier beat, so they have to be created again
     const hasOtherBeats = tempos !== this.activeTempos || (hasMoved && timeline.beats.length > 0);
     this.startTime = startTime;
+    this.ended = false;
     this.pausedAt = null;
 
     this.entities.forEach((group) =>
@@ -356,6 +399,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
     this.trackUri = null;
     this.pausedAt = null;
     this.restoreCues(this.entities);
+    this.emitUpdate();
   }
 
   /**

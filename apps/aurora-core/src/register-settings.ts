@@ -2,6 +2,7 @@
 // via declaration merging as a side effect of the import.
 import './modules/sudosos/sudosos-settings';
 import './modules/modes/mode-settings';
+import './modules/handlers/lights/effect-sequence-settings';
 import './modules/handlers/screen/screen-handler-settings';
 import './modules/handlers/screen/poster/poster-screen-handler-settings';
 import './modules/handlers/screen/info/info-screen-settings';

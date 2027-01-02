@@ -33,6 +33,7 @@ const preview = (changes: object = {}) => ({
   trackUri: TRACK,
   positionMs: 0,
   durationMs: 60_000,
+  tempos: [],
   cues: [cue()],
   ...changes,
 });
@@ -58,7 +59,7 @@ const setHandler = (id: number, name: string) => post(`/api/handler/lights/${id}
 async function update(id: string, cues: object[]) {
   const res = await testApp.authorizedAgent
     .put(`${URL}/preview/${id}`)
-    .send({ durationMs: 60_000, cues });
+    .send({ durationMs: 60_000, tempos: [], cues });
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   return res.body.playback;
 }
@@ -109,7 +110,7 @@ it('only lets users with edit rights start, change and stop a preview', async ()
     viewed: number,
     rest: number,
   ) => {
-    const changes = { durationMs: 60_000, cues: [cue()] };
+    const changes = { durationMs: 60_000, tempos: [], cues: [cue()] };
     expect((await agent.get(`${URL}/playback`)).status).toBe(viewed);
     expect((await agent.post(`${URL}/preview`).send(preview())).status).toBe(rest);
     expect((await agent.put(`${URL}/preview/x`).send(changes)).status).toBe(rest);

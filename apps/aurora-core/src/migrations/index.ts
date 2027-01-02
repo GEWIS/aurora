@@ -6,6 +6,7 @@ import { PosterRequestMigration1790937312762 } from './1790937312762-PosterReque
 import { BorrelModeSettingMigration1791849600000 } from './1791849600000-BorrelModeSettingMigration';
 import { SceneCycleMigration1795996800000 } from './1795996800000-SceneCycleMigration';
 import { LightsSequenceMigration1798400000000 } from './1798400000000-LightsSequenceMigration';
+import { LightsSequenceTempoMigration1798848000000 } from './1798848000000-LightsSequenceTempoMigration';
 
 export { InitialMigration1780248780327 } from './1780248780327-InitialMigration';
 export { PosterMigration1781087463209 } from './1781087463209-PosterMigration';
@@ -15,6 +16,7 @@ export { PosterRequestMigration1790937312762 } from './1790937312762-PosterReque
 export { BorrelModeSettingMigration1791849600000 } from './1791849600000-BorrelModeSettingMigration';
 export { SceneCycleMigration1795996800000 } from './1795996800000-SceneCycleMigration';
 export { LightsSequenceMigration1798400000000 } from './1798400000000-LightsSequenceMigration';
+export { LightsSequenceTempoMigration1798848000000 } from './1798848000000-LightsSequenceTempoMigration';
 
 export const Migrations = [
   InitialMigration1780248780327,
@@ -25,4 +27,5 @@ export const Migrations = [
   BorrelModeSettingMigration1791849600000,
   SceneCycleMigration1795996800000,
   LightsSequenceMigration1798400000000,
+  LightsSequenceTempoMigration1798848000000,
 ];

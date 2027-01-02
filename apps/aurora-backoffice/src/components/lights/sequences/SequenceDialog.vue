@@ -273,7 +273,7 @@ const save = async () => {
   };
   const sequence = props.originalSequence
     ? await store.updateDetails(props.originalSequence.id, details)
-    : await store.createSequence({ ...details, enabled: false, cues: [] });
+    : await store.createSequence({ ...details, enabled: false, tempos: [], cues: [] });
   saving.value = false;
   if (!sequence) return;
 

@@ -10,11 +10,17 @@ import {
 import ColorsRgb from '../../lights/entities/colors-rgb';
 import Movement from '../../lights/entities/movement';
 import { LightsSequenceCue } from '../../lights/entities/sequences';
+import { SequenceTempo } from '../../lights/entities/sequences/lights-sequence';
 import EffectSequenceHandler from './effect-sequence-handler';
 
 const find = vi.hoisted(() => vi.fn());
+let tempos: SequenceTempo[] = [];
 vi.mock('../../../database', () => ({
-  getDataSource: () => ({ getRepository: () => ({ find }) }),
+  getDataSource: () => ({
+    getRepository: () => ({
+      findOne: async (options: object) => ({ cues: await find(options), tempos }),
+    }),
+  }),
 }));
 
 const TRACK = 'spotify:track:test';
@@ -90,6 +96,7 @@ describe('EffectSequenceHandler', () => {
     vi.spyOn(group, 'save').mockResolvedValue(group);
 
     find.mockReset();
+    tempos = [];
     emitter = new MusicEmitter();
     const backofficeSyncEmitter = new BackofficeSyncEmitter();
     backofficeSyncEmitter.on('*', () => {});
@@ -299,7 +306,7 @@ describe('EffectSequenceHandler', () => {
   });
 
   it('should not play a disabled sequence', async () => {
-    find.mockImplementation(async ({ where }) => (where.sequence.enabled ? [] : [red(0, 5000)]));
+    find.mockImplementation(async ({ where }) => (where.enabled ? [] : [red(0, 5000)]));
     await play();
 
     expect(outputAfter(100)).toEqual(OFF);
@@ -660,7 +667,7 @@ describe('EffectSequenceHandler', () => {
     });
 
     it('should play from the given position and end after the last cue, without a dark frame', () => {
-      handler.startPreview(TRACK, [red(1000, 500)], 900, onEnd);
+      handler.startPreview(TRACK, [red(1000, 500)], [], 900, onEnd);
 
       expect(outputAfter(0)).toEqual(OFF);
       expect(outputAfter(100)).toEqual([255, 0, 0]);
@@ -674,10 +681,10 @@ describe('EffectSequenceHandler', () => {
     });
 
     it('should keep its position when the cues change', () => {
-      const id = handler.startPreview(TRACK, [red(0, 5000)], 0, onEnd);
+      const id = handler.startPreview(TRACK, [red(0, 5000)], [], 0, onEnd);
       vi.advanceTimersByTime(2000);
 
-      handler.updatePreview([red(0, 2500), green(2500, 2500)]);
+      handler.updatePreview([red(0, 2500), green(2500, 2500)], []);
 
       expect(handler.playback).toMatchObject({ positionMs: 2000, preview: { id } });
       expect(outputAfter(499)).toEqual([255, 0, 0]);
@@ -686,7 +693,7 @@ describe('EffectSequenceHandler', () => {
 
     it('should play instead of another song, which continues afterwards', async () => {
       await play(0, 'spotify:track:other');
-      handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      handler.startPreview(TRACK, [red(0, 1000)], [], 0, onEnd);
       await play(0, 'spotify:track:other');
       expect(outputAfter(500)).toEqual([255, 0, 0]);
       expect(handler.playback?.preview?.followsSong).toBe(false);
@@ -700,7 +707,7 @@ describe('EffectSequenceHandler', () => {
 
     it('should follow its own song, also after the last cue, until the song stops', async () => {
       await play(3000);
-      handler.startPreview(TRACK, [red(4000, 1000)], 0, onEnd);
+      handler.startPreview(TRACK, [red(4000, 1000)], [], 0, onEnd);
 
       expect(handler.playback).toMatchObject({ positionMs: 3000, preview: { followsSong: true } });
       expect(outputAfter(1000)).toEqual([255, 0, 0]);
@@ -718,7 +725,7 @@ describe('EffectSequenceHandler', () => {
     });
 
     it('should follow its song when that starts during the preview, and stop at the next song', async () => {
-      handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      handler.startPreview(TRACK, [red(0, 1000)], [], 0, onEnd);
       await play(500);
       expect(handler.playback).toMatchObject({ positionMs: 500, preview: { followsSong: true } });
 
@@ -734,7 +741,7 @@ describe('EffectSequenceHandler', () => {
       await play(400);
       const frozen = outputAfter(0);
       emitter.emitSpotify('stop');
-      handler.startPreview('spotify:track:other', [red(0, 5000)], 0, onEnd);
+      handler.startPreview('spotify:track:other', [red(0, 5000)], [], 0, onEnd);
       expect(outputAfter(1000)).toEqual([255, 0, 0]);
 
       handler.stopPreview();
@@ -749,9 +756,9 @@ describe('EffectSequenceHandler', () => {
     });
 
     it('should not stop a newer preview with an old ID', () => {
-      const id = handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      const id = handler.startPreview(TRACK, [red(0, 1000)], [], 0, onEnd);
       handler.stopPreview(id);
-      const newId = handler.startPreview(TRACK, [red(0, 1000)], 0, onEnd);
+      const newId = handler.startPreview(TRACK, [red(0, 1000)], [], 0, onEnd);
 
       handler.stopPreview(id);
 
@@ -773,5 +780,160 @@ describe('EffectSequenceHandler', () => {
     emitter.emitSpotify('stop');
     vi.advanceTimersByTime(500);
     expect(handler.playback).toMatchObject({ positionMs: 1500, playing: false });
+  });
+
+  describe('tempo', () => {
+    const RED = [255, 0, 0];
+    const BLUE = [0, 0, 255];
+    const beatCue = (timestamp: number, duration: number) =>
+      cue(group, timestamp, duration, 'BeatFadeOut', { colors: ['red', 'blue'] });
+
+    beforeEach(() => {
+      handler.removeEntity(group);
+      group.movingHeadRgbs = [];
+      group.gridSizeX = 1;
+      group.pars[0].positionX = 0;
+      handler.registerEntity(group);
+      tempos = [{ timestamp: 200, bpm: 120 }];
+    });
+
+    it('should change on the beats of the song, also after a tempo change', async () => {
+      tempos = [
+        { timestamp: 0, bpm: 120 },
+        { timestamp: 1000, bpm: 60 },
+      ];
+      find.mockResolvedValue([beatCue(0, 10_000)]);
+      await play();
+
+      expect(outputAfter(499)).toEqual(RED);
+      expect(outputAfter(1)).toEqual(BLUE);
+      expect(outputAfter(500)).toEqual(RED);
+      expect(outputAfter(999)).toEqual(RED);
+      expect(outputAfter(1)).toEqual(BLUE);
+    });
+
+    it('should start a cue on a beat with its first color', async () => {
+      find.mockResolvedValue([beatCue(1200, 5000)]);
+      await play();
+
+      expect(outputAfter(1199)).toEqual(OFF);
+      expect(outputAfter(1)).toEqual(RED);
+      expect(outputAfter(500)).toEqual(BLUE);
+    });
+
+    it('should show the same color after a seek, an edit and joining later', async () => {
+      find.mockResolvedValue([beatCue(0, 10_000)]);
+
+      await play(1750);
+      expect(outputAfter(0)).toEqual(RED);
+      await play(2250);
+      expect(outputAfter(0)).toEqual(BLUE);
+
+      find.mockResolvedValue([beatCue(0, 9000)]);
+      handler.reload(TRACK);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(outputAfter(0)).toEqual(BLUE);
+
+      handler.removeEntity(group);
+      handler.registerEntity(group);
+      expect(outputAfter(0)).toEqual(BLUE);
+      expect(outputAfter(450)).toEqual(RED);
+    });
+
+    it('should not count a beat twice when a lights group joins between two ticks', async () => {
+      find.mockResolvedValue([beatCue(0, 10_000)]);
+      await play(600);
+      handler.removeEntity(group);
+      vi.advanceTimersByTime(110);
+
+      handler.registerEntity(group);
+
+      expect(outputAfter(0)).toEqual(RED);
+      expect(outputAfter(489)).toEqual(RED);
+      expect(outputAfter(1)).toEqual(BLUE);
+    });
+
+    it.each([
+      ['BeatFadeOut', { colors: ['red'], enableFade: true }],
+      ['Sparkle', { colors: ['red'], ratio: 1, dimDuration: 500 }],
+    ])(
+      'should dim %s from every beat, also from the first and after a seek',
+      async (name, props) => {
+        const getBrightness = () => par.toDmx(1)[0] / 255;
+        find.mockResolvedValue([cue(group, 1200, 5000, name, props)]);
+        await play(1200);
+        outputAfter(125);
+        expect(getBrightness()).toBeCloseTo(0.75, 2);
+        outputAfter(375);
+        outputAfter(125);
+        const played = getBrightness();
+        expect(played).toBeCloseTo(0.75, 2);
+
+        await play(4000);
+        outputAfter(0);
+        await play(1825);
+        outputAfter(0);
+
+        expect(getBrightness()).toBeCloseTo(played, 2);
+      },
+    );
+
+    it('should not lose beats when a tick is late', async () => {
+      find.mockResolvedValue([beatCue(0, 10_000)]);
+      await play();
+      expect(outputAfter(300)).toEqual(BLUE);
+
+      // Two beats at once
+      expect(outputAfter(1000)).toEqual(BLUE);
+      expect(outputAfter(400)).toEqual(RED);
+    });
+
+    it('should not count the beat of a cue that starts between two ticks', async () => {
+      find.mockResolvedValue([beatCue(1200, 5000)]);
+      handler.removeEntity(group);
+      await play(1190);
+      handler.tick();
+      vi.advanceTimersByTime(20);
+
+      handler.registerEntity(group);
+
+      expect(outputAfter(0)).toEqual(RED);
+      expect(outputAfter(490)).toEqual(BLUE);
+    });
+
+    it('should use a tempo that is added during a preview', () => {
+      const cues = [beatCue(0, 5000)];
+      handler.startPreview(TRACK, cues, [], 0, () => {});
+      emitter.emitAudio('beat', { beat: { start: 0, duration: 0.5, confidence: 1 } });
+      expect(outputAfter(100)).toEqual(BLUE);
+
+      handler.updatePreview(cues, [{ timestamp: 4000, bpm: 120 }]);
+
+      expect(outputAfter(0)).toEqual(RED);
+    });
+
+    it('should ignore other beats, unless the sequence has no tempo', async () => {
+      const beat = { beat: { start: 0, duration: 0.5, confidence: 1 } };
+      find.mockResolvedValue([beatCue(0, 10_000)]);
+      await play();
+      emitter.emitAudio('beat', beat);
+      expect(outputAfter(100)).toEqual(RED);
+
+      tempos = [];
+      await play(0, 'spotify:track:other');
+      emitter.emitAudio('beat', beat);
+      expect(outputAfter(1000)).toEqual(BLUE);
+    });
+
+    it('should use the tempo of a preview', () => {
+      handler.startPreview(TRACK, [beatCue(0, 5000)], [{ timestamp: 0, bpm: 60 }], 0, () => {});
+      expect(outputAfter(999)).toEqual(RED);
+
+      handler.updatePreview([beatCue(0, 5000)], [{ timestamp: 0, bpm: 120 }]);
+
+      // Beats at 0, 500 and 1000, of which the first is the start of the cue
+      expect(outputAfter(1)).toEqual(RED);
+      expect(outputAfter(500)).toEqual(BLUE);
+    });
   });
 });

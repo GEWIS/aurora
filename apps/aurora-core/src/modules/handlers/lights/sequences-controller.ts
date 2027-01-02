@@ -171,7 +171,7 @@ export class SequencesController extends Controller {
 
     const service = new SequencesService();
     const groups = await service.getLightsGroups(params.cues);
-    const reason = service.validateCues(params, groups);
+    const reason = service.validateTimeline(params, groups);
     if (reason) return invalidPreviewResponse(400, { reason });
 
     const cues = service.createCues(params.cues);
@@ -185,14 +185,14 @@ export class SequencesController extends Controller {
 
     handler.stopPreview();
     this.lightsGroupBorrower.borrow(groups);
-    const previewId = handler.startPreview(trackUri, cues, positionMs, () =>
+    const previewId = handler.startPreview(trackUri, cues, params.tempos, positionMs, () =>
       this.lightsGroupBorrower.returnAll(),
     );
     return { previewId, playback: handler.playback };
   }
 
   /**
-   * Change the cues of a preview. Does nothing if that preview has ended.
+   * Change the cues and tempos of a preview. Does nothing if that preview has ended.
    */
   @Security(SecurityNames.LOCAL, securityGroups.sequences.privileged)
   @Put('preview/{id}')
@@ -203,13 +203,13 @@ export class SequencesController extends Controller {
   ): Promise<SequencePlaybackResponse> {
     const service = new SequencesService();
     const groups = await service.getLightsGroups(params.cues);
-    const reason = service.validateCues(params, groups);
+    const reason = service.validateTimeline(params, groups);
     if (reason) return invalidPreviewResponse(400, { reason });
 
     const handler = this.getSequenceHandler();
     if (handler.hasPreview(id)) {
       this.lightsGroupBorrower.borrow(groups);
-      handler.updatePreview(service.createCues(params.cues));
+      handler.updatePreview(service.createCues(params.cues), params.tempos);
     }
     return { playback: handler.playback };
   }

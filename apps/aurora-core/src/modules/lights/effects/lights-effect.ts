@@ -30,6 +30,12 @@ export interface BaseLightsEffectProgressionProps {
   direction?: LightsEffectDirection;
 }
 
+/** Beat that an effect did not receive at the moment itself */
+export interface PastBeat {
+  time: Date;
+  lengthMs: number;
+}
+
 export type BaseLightsEffectCreateParams = {};
 
 export default abstract class LightsEffect<P = {}> {
@@ -81,8 +87,9 @@ export default abstract class LightsEffect<P = {}> {
    * Set when the effect started, if that is not the moment it was created.
    * Intended to be overriden by any effect that keeps its own timer
    * @param startTime
+   * @param lastBeat Last beat before or at the start time, if known
    */
-  public startAt(startTime: Date): void {
+  public startAt(startTime: Date, lastBeat?: PastBeat): void {
     this.progressionStrategy?.startAt(startTime);
   }
 
@@ -102,8 +109,9 @@ export default abstract class LightsEffect<P = {}> {
   /**
    * Process the beat in the effect's progression
    * @param event
+   * @param time When the beat was, if that is not now
    */
-  public beat(event: BeatEvent): void {
+  public beat(event: BeatEvent, time?: Date): void {
     this.progressionStrategy?.beat(event);
   }
 }

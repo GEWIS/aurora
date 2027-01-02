@@ -3,10 +3,11 @@ import {
   ColorEffectsStaticColor,
   ColorEffectsStrobe,
   type SequenceCueParams,
+  type SequenceTempo,
 } from '@gewis/aurora-api-client';
 import { hasRequiredColors, type LightsEffect } from '@/utils/effectUtils';
 
-export const TIME_STEP = 500;
+const TIME_STEP = 500;
 const MIN_EXACT_DURATION = 50;
 
 export type LaneKind = 'color' | 'movement' | 'strobe';
@@ -18,6 +19,10 @@ export interface EditorCue {
   timestamp: number;
   duration: number;
   effect?: LightsEffect;
+}
+
+export interface EditorTempo extends SequenceTempo {
+  key: number;
 }
 
 export const isSameLane = (
@@ -41,6 +46,40 @@ export const toCueParams = (cues: EditorCue[]): SequenceCueParams[] =>
     duration,
     effect: effect!,
   }));
+
+export const toTempoParams = (tempos: EditorTempo[]): SequenceTempo[] =>
+  tempos.map(({ timestamp, bpm }) => ({ timestamp, bpm }));
+
+/**
+ * Get the grid lines around a position: on the beat where there is a tempo, and otherwise every
+ * half second. A position on a grid line is at the start
+ * @param tempos Sorted by timestamp
+ */
+export const getGridCell = (
+  tempos: SequenceTempo[],
+  position: number,
+): { start: number; end: number } => {
+  const nextIndex = tempos.findIndex((t) => t.timestamp > position);
+  const next = tempos[nextIndex]?.timestamp ?? Infinity;
+  const tempo = nextIndex === -1 ? _.last(tempos) : tempos[nextIndex - 1];
+  const origin = tempo?.timestamp ?? 0;
+  const step = tempo ? 60_000 / tempo.bpm : TIME_STEP;
+
+  // Times are whole numbers, so a beat is at the nearest one
+  const index = Math.floor((position + 0.5 - origin) / step);
+  const getLine = (i: number) => Math.round(origin + i * step);
+  // Core leaves out a beat that is just before the next tempo
+  const lastIndex = tempo ? Math.max(1, Math.round((next - origin) / step)) - 1 : Infinity;
+  return {
+    start: getLine(Math.min(index, lastIndex)),
+    end: index >= lastIndex ? next : Math.min(next, getLine(index + 1)),
+  };
+};
+
+export const snapToGrid = (tempos: SequenceTempo[], position: number): number => {
+  const { start, end } = getGridCell(tempos, position);
+  return position - start < end - position ? start : end;
+};
 
 /** The gap around a position in a lane, between the other cues and within the song */
 export const getFreeSpace = (
@@ -114,10 +153,15 @@ export const resizeCue = (
   others: EditorCue[],
   position: number,
   songLength: number,
+  tempos: SequenceTempo[],
   exact: boolean,
 ): EditorCue => {
   const lane = others.filter((c) => isSameLane(c, cue));
-  const minDuration = Math.min(cue.duration, exact ? MIN_EXACT_DURATION : TIME_STEP);
+  const gridDuration = getGridCell(tempos, cue.timestamp).end - cue.timestamp;
+  const minDuration = Math.min(
+    cue.duration,
+    exact ? MIN_EXACT_DURATION : Math.max(MIN_EXACT_DURATION, gridDuration),
+  );
   const end = clamp(
     position,
     cue.timestamp + minDuration,

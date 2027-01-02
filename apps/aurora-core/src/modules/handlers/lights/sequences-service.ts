@@ -4,6 +4,7 @@ import { LightsEffectsColorCreateParams } from '../../lights/effects/color';
 import { LightsEffectsMovementCreateParams } from '../../lights/effects/movement';
 import { LightsGroup } from '../../lights/entities';
 import { LightsSequence, LightsSequenceCue } from '../../lights/entities/sequences';
+import { SequenceTempo } from '../../lights/entities/sequences/lights-sequence';
 import { getLaneKind } from './effect-sequence-timeline';
 
 export interface SequenceCueParams {
@@ -50,6 +51,10 @@ export interface CreateSequenceParams {
   durationMs: number;
   enabled: boolean;
   /**
+   * @maxItems 500
+   */
+  tempos: SequenceTempo[];
+  /**
    * @maxItems 5000
    */
   cues: SequenceCueParams[];
@@ -64,6 +69,10 @@ export interface UpdatePreviewParams {
    * @maximum 2147483647
    */
   durationMs: number;
+  /**
+   * @maxItems 500
+   */
+  tempos: SequenceTempo[];
   /**
    * @maxItems 5000
    */
@@ -95,6 +104,7 @@ export interface BaseSequenceResponse {
 }
 
 export interface SequenceResponse extends BaseSequenceResponse {
+  tempos: SequenceTempo[];
   cues: SequenceCueParams[];
 }
 
@@ -113,6 +123,7 @@ export default class SequencesService {
   public static toSequenceResponse(sequence: LightsSequence): SequenceResponse {
     return {
       ...SequencesService.toBaseSequenceResponse(sequence),
+      tempos: sequence.tempos ?? [],
       cues: sequence.cues.map((c) => ({
         lightsGroupId: c.groupId,
         timestamp: c.timestamp,
@@ -132,7 +143,7 @@ export default class SequencesService {
     });
     if (existing) return 'This song already has a sequence.';
 
-    return this.validateCues(params, await this.getLightsGroups(params.cues));
+    return this.validateTimeline(params, await this.getLightsGroups(params.cues));
   }
 
   /**
@@ -144,10 +155,16 @@ export default class SequencesService {
       .findBy({ id: In([...new Set(cues.map((c) => c.lightsGroupId))]) });
   }
 
-  public validateCues(
-    { durationMs, cues }: UpdatePreviewParams,
+  public validateTimeline(
+    { durationMs, tempos, cues }: UpdatePreviewParams,
     groups: LightsGroup[],
   ): string | null {
+    const tempoAfterEnd = tempos.find((t) => t.timestamp >= durationMs);
+    if (tempoAfterEnd) return `The tempo at ${tempoAfterEnd.timestamp} ms starts after the song.`;
+    if (new Set(tempos.map((t) => t.timestamp)).size < tempos.length) {
+      return 'Two tempos start at the same time.';
+    }
+
     const groupsById = new Map(groups.map((g) => [g.id, g]));
 
     const lastCues = new Map<string, SequenceCueParams>();

@@ -1,14 +1,19 @@
 import { randomUUID } from 'crypto';
 import EffectsHandler from './effects-handler';
 import { databaseEffectToObject } from './database-effects-helper';
-import EffectSequenceTimeline, { SequenceLane, SequenceLaneKind } from './effect-sequence-timeline';
+import EffectSequenceTimeline, {
+  SequenceBeat,
+  SequenceLane,
+  SequenceLaneKind,
+} from './effect-sequence-timeline';
 import { getDataSource } from '../../../database';
 import logger from '../../../logger';
 import { BackofficeSyncEmitter, MusicEmitter } from '../../events';
 import { BeatEvent, TrackChangeEvent } from '../../events/music-emitter-events';
 import LightsEffect from '../../lights/effects/lights-effect';
 import { LightsGroup } from '../../lights/entities';
-import { LightsSequenceCue } from '../../lights/entities/sequences';
+import { LightsSequence, LightsSequenceCue } from '../../lights/entities/sequences';
+import { SequenceTempo } from '../../lights/entities/sequences/lights-sequence';
 
 const LANE_KINDS: SequenceLaneKind[] = ['color', 'movement', 'strobe'];
 
@@ -46,6 +51,12 @@ export default class EffectSequenceHandler extends EffectsHandler {
   private timeline: EffectSequenceTimeline | null = null;
 
   private cursor = 0;
+
+  /** Number of beats of the timeline that the effects already had */
+  private nrBeats = 0;
+
+  /** Tempos (as JSON) that the active effects were created with */
+  private activeTempos = '[]';
 
   private startTime = 0;
 
@@ -115,6 +126,8 @@ export default class EffectSequenceHandler extends EffectsHandler {
         setImmediate(() => this.stopPreview(id));
         return this.entities;
       }
+      // Before the cues, because a new effect already counts the beats of its cue
+      this.advanceBeats();
       while (this.cursor < commands.length && commands[this.cursor].startTime <= position) {
         const { groupId, kind, cue } = commands[this.cursor++];
         const group = this.entities.find((e) => e.id === groupId);
@@ -125,12 +138,26 @@ export default class EffectSequenceHandler extends EffectsHandler {
   }
 
   beat(event: BeatEvent) {
-    if (this.pausedAt === null) super.beat(event);
+    if (this.pausedAt === null && !this.timeline?.tempos.length) super.beat(event);
+  }
+
+  private advanceBeats() {
+    const { beats } = this.timeline!;
+    const nrBeats = this.timeline!.countBeats(this.position);
+    for (; this.nrBeats < nrBeats; this.nrBeats++) {
+      super.beat(EffectSequenceHandler.toBeatEvent(beats[this.nrBeats]));
+    }
+  }
+
+  private static toBeatEvent({ position, lengthMs }: SequenceBeat): BeatEvent {
+    return { beat: { start: position / 1000, duration: lengthMs / 1000, confidence: 1 } };
   }
 
   registerEntity(entity: LightsGroup) {
     super.registerEntity(entity);
-    if (this.pausedAt === null) this.restoreCues([entity]);
+    if (this.pausedAt !== null) return;
+    if (this.timeline) this.advanceBeats();
+    this.restoreCues([entity]);
   }
 
   /**
@@ -171,17 +198,20 @@ export default class EffectSequenceHandler extends EffectsHandler {
     if (!trackURI || !startTime) return;
 
     getDataSource()
-      .getRepository(LightsSequenceCue)
-      .find({ where: { sequence: { trackUri: trackURI, enabled: true } } })
+      .getRepository(LightsSequence)
+      .findOne({ where: { trackUri: trackURI, enabled: true }, relations: { cues: true } })
+      .then((sequence) =>
+        EffectSequenceTimeline.fromCues(sequence?.cues ?? [], sequence?.tempos ?? []),
+      )
       .catch((e) => {
         logger.error(e);
         return null;
       })
-      .then((cues) => {
+      .then((timeline) => {
         // The track was stopped or changed again while loading, or a preview started
         if (this.currentTrack !== track || this.preview) return;
-        if (cues) {
-          this.timeline = EffectSequenceTimeline.fromCues(cues);
+        if (timeline) {
+          this.timeline = timeline;
           this.trackUri = trackURI;
         }
         // If loading failed, the track continues with the cues it already had
@@ -209,6 +239,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
    * If the track of the preview is playing, the preview follows that track.
    * @param trackUri
    * @param cues
+   * @param tempos
    * @param positionMs Ignored when following the track
    * @param onEnd
    * @returns ID of the preview
@@ -216,6 +247,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
   public startPreview(
     trackUri: string,
     cues: LightsSequenceCue[],
+    tempos: SequenceTempo[],
     positionMs: number,
     onEnd: () => void,
   ): string {
@@ -226,7 +258,7 @@ export default class EffectSequenceHandler extends EffectsHandler {
         : null;
     this.preview = { id: randomUUID(), followsSong: trackStart !== undefined, onEnd, paused };
     this.trackUri = trackUri;
-    this.timeline = EffectSequenceTimeline.fromCues(cues);
+    this.timeline = EffectSequenceTimeline.fromCues(cues, tempos);
     this.seek(trackStart ?? Date.now() - positionMs);
     return this.preview.id;
   }
@@ -236,10 +268,10 @@ export default class EffectSequenceHandler extends EffectsHandler {
   }
 
   /**
-   * Continue the preview at its current position with other cues
+   * Continue the preview at its current position with other cues and tempos
    */
-  public updatePreview(cues: LightsSequenceCue[]) {
-    this.timeline = EffectSequenceTimeline.fromCues(cues);
+  public updatePreview(cues: LightsSequenceCue[], tempos: SequenceTempo[]) {
+    this.timeline = EffectSequenceTimeline.fromCues(cues, tempos);
     this.seek(this.startTime);
   }
 
@@ -293,20 +325,28 @@ export default class EffectSequenceHandler extends EffectsHandler {
   }
 
   private seek(startTime: number) {
-    if (startTime !== this.startTime) {
-      this.startTime = startTime;
-      this.entities.forEach((group) =>
-        LANE_KINDS.forEach((kind) => {
-          const cue = this.activeCues.get(`${group.id}:${kind}`);
-          if (cue)
-            this.effectsOf(kind)
-              .get(group)
-              ?.startAt(new Date(startTime + cue.timestamp));
-        }),
-      );
-    }
+    const timeline = this.timeline!;
+    const tempos = JSON.stringify(timeline.tempos);
+    const hasMoved = startTime !== this.startTime;
+    // Effects cannot go back to an earlier beat, so they have to be created again
+    const hasOtherBeats = tempos !== this.activeTempos || (hasMoved && timeline.beats.length > 0);
+    this.startTime = startTime;
     this.pausedAt = null;
-    this.cursor = this.timeline!.indexAfter(this.position);
+
+    this.entities.forEach((group) =>
+      LANE_KINDS.forEach((kind) => {
+        const cue = this.activeCues.get(`${group.id}:${kind}`);
+        if (hasOtherBeats) this.setCue(group, kind, null);
+        else if (cue && hasMoved) {
+          this.effectsOf(kind)
+            .get(group)
+            ?.startAt(new Date(startTime + cue.timestamp));
+        }
+      }),
+    );
+    this.activeTempos = tempos;
+    this.cursor = timeline.indexAfter(this.position);
+    this.nrBeats = timeline.countBeats(this.position);
     this.restoreCues(this.entities);
     this.emitUpdate();
   }
@@ -367,7 +407,18 @@ export default class EffectSequenceHandler extends EffectsHandler {
       logger.error(`Unknown effect "${cue.effectName}" in sequence cue (id: ${cue.id}).`);
       return;
     }
-    effect.startAt(new Date(this.startTime + cue.timestamp));
+    const { beats } = this.timeline!;
+    const nrBeatsBefore = this.timeline!.countBeats(cue.timestamp);
+    const getTime = ({ position }: SequenceBeat) => new Date(this.startTime + position);
+    const lastBeat = beats[nrBeatsBefore - 1];
+    effect.startAt(
+      new Date(this.startTime + cue.timestamp),
+      lastBeat && { time: getTime(lastBeat), lengthMs: lastBeat.lengthMs },
+    );
+    // Catch up with the beats since the start of the cue, so the effect looks the same after a seek
+    beats
+      .slice(nrBeatsBefore, this.nrBeats)
+      .forEach((b) => effect.beat(EffectSequenceHandler.toBeatEvent(b), getTime(b)));
     effects.set(group, effect);
     this.activeCues.set(lane, cue);
   }

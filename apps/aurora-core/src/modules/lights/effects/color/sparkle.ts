@@ -2,7 +2,9 @@ import LightsEffect, {
   BaseLightsEffectCreateParams,
   BaseLightsEffectProps,
   LightsEffectBuilder,
+  PastBeat,
 } from '../lights-effect';
+import { BeatEvent } from '../../../events/music-emitter-events';
 import { LightsGroup } from '../../entities';
 import { ColorEffects } from './color-effects';
 import { RgbColor } from '../../color-definitions';
@@ -94,11 +96,15 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
   /**
    * Also run the cycles since the start time, because their lights can still be dimming
    * @param startTime
+   * @param lastBeat
    */
-  startAt(startTime: Date): void {
+  startAt(startTime: Date, lastBeat?: PastBeat): void {
     this.cycleStartTick = startTime;
     const cycleTime = this.props.cycleTime ?? DEFAULT_CYCLE_TIME;
-    if (cycleTime <= 0) return;
+    if (cycleTime <= 0) {
+      if (lastBeat) this.enableLights(lastBeat.time);
+      return;
+    }
 
     const now = Date.now();
     for (let ms = startTime.getTime() + cycleTime; ms <= now; ms += cycleTime) {
@@ -113,8 +119,8 @@ export default class Sparkle extends LightsEffect<SparkleProps> {
     });
   }
 
-  beat(): void {
-    if (!this.props.cycleTime) this.enableLights(new Date());
+  beat(event: BeatEvent, time = new Date()): void {
+    if (!this.props.cycleTime) this.enableLights(time);
   }
 
   private getDimProgression(beat: Date) {

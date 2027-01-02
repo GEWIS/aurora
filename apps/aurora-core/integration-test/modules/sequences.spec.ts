@@ -32,6 +32,7 @@ const sequence = (changes: object = {}) => ({
   coverUrl: 'https://example.com/cover.jpg',
   durationMs: 10_000,
   enabled: true,
+  tempos: [{ timestamp: 200, bpm: 127.5 }],
   cues: [cue()],
   ...changes,
 });
@@ -134,8 +135,8 @@ describe('Creating, changing and deleting', () => {
     expect((await testApp.authorizedAgent.get(`${URL}/${res.body.id}`)).body).toEqual(res.body);
   });
 
-  it('lists sequences without their cues', async () => {
-    const { cues, ...created } = await create();
+  it('lists sequences without their cues and tempos', async () => {
+    const { cues, tempos, ...created } = await create();
 
     const res = await testApp.authorizedAgent.get(URL);
 
@@ -229,6 +230,8 @@ describe('Validation', () => {
     ['a cue before the song', () => ({ cues: [cue({ timestamp: -1 })] })],
     ['a cue without length', () => ({ cues: [cue({ duration: 0 })] })],
     ['a fractional timestamp', () => ({ cues: [cue({ timestamp: 0.5 })] })],
+    ['a tempo that is too slow', () => ({ tempos: [{ timestamp: 0, bpm: 0 }] })],
+    ['a tempo before the song', () => ({ tempos: [{ timestamp: -1, bpm: 120 }] })],
   ])('refuses %s', async (_, changes) => {
     expectValidationError(await testApp.authorizedAgent.post(URL).send(sequence(changes())));
   });
@@ -265,6 +268,18 @@ describe('Validation', () => {
     expect(created.body).toEqual({ reason: reason() });
     expect(changed.status).toBe(400);
     expect(changed.body).toEqual({ reason: reason() });
+  });
+
+  it.each([
+    ['after the song', [10_000], 'The tempo at 10000 ms starts after the song.'],
+    ['at the same time', [500, 0, 500], 'Two tempos start at the same time.'],
+  ])('refuses tempos that start %s', async (_, timestamps, reason) => {
+    const tempos = timestamps.map((timestamp) => ({ timestamp, bpm: 120 }));
+
+    const res = await testApp.authorizedAgent.post(URL).send(sequence({ tempos }));
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ reason });
   });
 
   it('accepts cues that touch, end with the song or use different lanes', async () => {

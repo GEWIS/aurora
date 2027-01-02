@@ -6774,6 +6774,29 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"SequenceTempo": {
+				"description": "Tempo of a part of the song, which lasts until the next tempo",
+				"properties": {
+					"timestamp": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Position in the song of the first beat with this tempo (in ms)",
+						"minimum": 0
+					},
+					"bpm": {
+						"type": "number",
+						"format": "double",
+						"minimum": 20,
+						"maximum": 400
+					}
+				},
+				"required": [
+					"timestamp",
+					"bpm"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"SequenceCueParams": {
 				"properties": {
 					"lightsGroupId": {
@@ -6838,6 +6861,12 @@
 					"enabled": {
 						"type": "boolean"
 					},
+					"tempos": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceTempo"
+						},
+						"type": "array"
+					},
 					"cues": {
 						"items": {
 							"$ref": "#/components/schemas/SequenceCueParams"
@@ -6853,6 +6882,7 @@
 					"coverUrl",
 					"durationMs",
 					"enabled",
+					"tempos",
 					"cues"
 				],
 				"type": "object",
@@ -6888,6 +6918,13 @@
 					"enabled": {
 						"type": "boolean"
 					},
+					"tempos": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceTempo"
+						},
+						"type": "array",
+						"maxItems": 500
+					},
 					"cues": {
 						"items": {
 							"$ref": "#/components/schemas/SequenceCueParams"
@@ -6902,6 +6939,7 @@
 					"artist",
 					"durationMs",
 					"enabled",
+					"tempos",
 					"cues"
 				],
 				"type": "object",
@@ -7022,6 +7060,13 @@
 						"minimum": 1,
 						"maximum": 2147483647
 					},
+					"tempos": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceTempo"
+						},
+						"type": "array",
+						"maxItems": 500
+					},
 					"cues": {
 						"items": {
 							"$ref": "#/components/schemas/SequenceCueParams"
@@ -7043,6 +7088,7 @@
 				},
 				"required": [
 					"durationMs",
+					"tempos",
 					"cues",
 					"trackUri",
 					"positionMs"
@@ -7058,6 +7104,13 @@
 						"minimum": 1,
 						"maximum": 2147483647
 					},
+					"tempos": {
+						"items": {
+							"$ref": "#/components/schemas/SequenceTempo"
+						},
+						"type": "array",
+						"maxItems": 500
+					},
 					"cues": {
 						"items": {
 							"$ref": "#/components/schemas/SequenceCueParams"
@@ -7068,6 +7121,7 @@
 				},
 				"required": [
 					"durationMs",
+					"tempos",
 					"cues"
 				],
 				"type": "object",
@@ -15893,7 +15947,7 @@
 						}
 					}
 				},
-				"description": "Change the cues of a preview. Does nothing if that preview has ended.",
+				"description": "Change the cues and tempos of a preview. Does nothing if that preview has ended.",
 				"tags": [
 					"Handlers"
 				],

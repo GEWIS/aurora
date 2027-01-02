@@ -26,6 +26,12 @@
       <div class="w-24 sm:w-56 shrink-0 border-r border-surface">
         <div class="h-8 border-b border-surface" />
         <div
+          v-if="showTempos"
+          class="h-7 px-3 flex items-center border-b border-surface text-sm font-semibold"
+        >
+          Tempo
+        </div>
+        <div
           v-for="group in groups"
           :key="group.id"
           class="py-2 flex flex-col gap-1 border-b last:border-b-0 border-surface"
@@ -64,6 +70,7 @@
         :style="{
           '--ms-width': `${pixelsPerSecond / 1000}px`,
           '--mark-width': `${markInterval * pixelsPerSecond}px`,
+          '--beat-lines': beatLines,
         }"
         @wheel="onWheel"
       >
@@ -90,6 +97,15 @@
               {{ formatTrackTime(mark * 1000) }}
             </span>
           </div>
+          <SequenceTempoRow
+            v-if="showTempos"
+            :editable="editable"
+            :selected-key="selectedTempoKey"
+            :song-length="songLength"
+            :tempos="tempos"
+            @add="onTempoRowClick"
+            @select="(key) => $emit('selectTempo', key)"
+          />
           <div
             v-for="group in groups"
             :key="group.id"
@@ -135,14 +151,17 @@ import { computed, nextTick, ref, watch } from 'vue';
 import _ from 'lodash';
 import SequenceCueBlock from '@/components/lights/sequences/SequenceCueBlock.vue';
 import SequencePositionLine from '@/components/lights/sequences/SequencePositionLine.vue';
+import SequenceTempoRow from '@/components/lights/sequences/SequenceTempoRow.vue';
 import { useSubscriberStore } from '@/stores/subscriber.store';
 import { formatTrackTime } from '@/utils/formatterUtils';
 import {
   type EditorCue,
+  type EditorTempo,
+  getGridCell,
   type LaneKind,
   moveCues,
   resizeCue,
-  TIME_STEP,
+  snapToGrid,
 } from '@/utils/sequenceUtils';
 
 const MIN_ZOOM = 2.5;
@@ -150,12 +169,16 @@ const MAX_ZOOM = 160;
 const MIN_DRAG_DISTANCE = 4;
 const MIN_MARK_WIDTH = 60;
 const MARK_INTERVALS = [1, 5, 10, 30, 60];
+const MIN_BEAT_WIDTH = 6;
 
 const props = defineProps<{
   cues: EditorCue[];
   groupIds: number[];
   songLength: number;
+  /** Sorted by timestamp */
+  tempos: EditorTempo[];
   selectedKeys: Set<number>;
+  selectedTempoKey?: number;
   playhead: number;
   /** Show the current position in the song */
   playing: boolean;
@@ -168,6 +191,8 @@ const emit = defineEmits<{
   change: [cues: EditorCue[]];
   add: [lightsGroupId: number, kind: LaneKind, position: number];
   removeGroup: [lightsGroupId: number, name: string];
+  addTempo: [position: number];
+  selectTempo: [key: number];
 }>();
 
 const subscriberStore = useSubscriberStore();
@@ -185,6 +210,27 @@ const marks = computed(() =>
     (_, i) => i * markInterval.value,
   ),
 );
+
+const showTempos = computed(() => props.editable || props.tempos.length > 0);
+
+// One gradient per tempo. A repeated image would be rounded to pixels and slowly drift away.
+// The soft edges keep the lines evenly spaced when a beat is not a whole number of pixels
+const beatLines = computed(() => {
+  const gradients = props.tempos.flatMap(({ timestamp, bpm }, i) => {
+    const beatWidth = (60 / bpm) * pixelsPerSecond.value;
+    if (beatWidth < MIN_BEAT_WIDTH) return [];
+    const end = props.tempos[i + 1]?.timestamp ?? props.songLength;
+    const lastBeat = getGridCell(props.tempos, end - 1).start;
+    const left = `calc(${timestamp} * var(--ms-width) - 0.5px)`;
+    const size = `calc(${lastBeat - timestamp} * var(--ms-width) + 2px)`;
+    return [
+      `repeating-linear-gradient(to right, transparent, var(--p-content-border-color) 1px, transparent 2px ${beatWidth}px) ${left} 0 / ${size} 100% no-repeat`,
+      // Hides the time lines, which would look like extra beats
+      `linear-gradient(var(--p-content-hover-background)) ${left} 0 / calc(${end - timestamp} * var(--ms-width)) 100% no-repeat`,
+    ];
+  });
+  return gradients.join(', ') || 'none';
+});
 
 const zoom = async (factor: number, center = scroller.value!.clientWidth / 2) => {
   const { scrollLeft } = scroller.value!;
@@ -209,8 +255,11 @@ const getPosition = (e: MouseEvent) => {
 
 const onRulerClick = (e: MouseEvent) => {
   if (!props.editable) return;
-  const position = Math.round(getPosition(e) / TIME_STEP) * TIME_STEP;
-  emit('seek', Math.min(position, props.songLength));
+  emit('seek', Math.min(snapToGrid(props.tempos, getPosition(e)), props.songLength));
+};
+
+const onTempoRowClick = (e: MouseEvent) => {
+  if (props.editable) emit('addTempo', getPosition(e));
 };
 
 /** Where a selection with Shift starts */
@@ -316,10 +365,10 @@ const onPointerMove = (e: PointerEvent) => {
   const others = props.cues.filter((c) => !keys.has(c.key));
 
   const edge = resize ? cue.timestamp + cue.duration : cue.timestamp;
-  const step = e.altKey ? 1 : TIME_STEP;
-  const position = Math.round((edge + getPosition(e) - startPosition) / step) * step;
+  const moved = edge + getPosition(e) - startPosition;
+  const position = e.altKey ? Math.round(moved) : snapToGrid(props.tempos, moved);
   const changed = resize
-    ? [resizeCue(cue, others, position, props.songLength, e.altKey)]
+    ? [resizeCue(cue, others, position, props.songLength, props.tempos, e.altKey)]
     : moveCues(original, others, position - edge, props.songLength);
 
   const { timestamp, duration } = changed.find((c) => c.key === key)!;
@@ -355,7 +404,10 @@ const groups = computed(() =>
 
 <style scoped>
 .lane {
-  background-image: linear-gradient(to right, var(--p-content-border-color) 1px, transparent 1px);
-  background-size: var(--mark-width) 100%;
+  background:
+    var(--beat-lines),
+    linear-gradient(to right, var(--p-content-border-color) 1px, transparent 1px) 0 0 /
+      var(--mark-width) 100%,
+    var(--p-content-hover-background);
 }
 </style>

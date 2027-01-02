@@ -3,6 +3,7 @@ import LightsEffect, {
   BaseLightsEffectProgressionProps,
   BaseLightsEffectProps,
   LightsEffectBuilder,
+  PastBeat,
 } from '../lights-effect';
 import { BeatEvent } from '../../../events/music-emitter-events';
 import {
@@ -103,13 +104,20 @@ export default class BeatFadeOut extends LightsEffect<BeatFadeOutProps> {
     });
   }
 
-  beat(event: BeatEvent): void {
+  startAt(startTime: Date, lastBeat?: PastBeat): void {
+    super.startAt(startTime);
+    if (!lastBeat) return;
+    this.lastBeat = lastBeat.time.getTime();
+    this.beatLength = lastBeat.lengthMs;
+  }
+
+  beat(event: BeatEvent, time = new Date()): void {
     super.beat(event);
 
     // If we use a custom cycle time, ignore all beats
     if (this.props.customCycleTime) return;
 
-    this.lastBeat = new Date().getTime();
+    this.lastBeat = time.getTime();
     this.beatLength = event.beat.duration * 1000;
   }
 
